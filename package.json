@@ -1,18 +1,19 @@
 {
   "name": "w-flowchart",
-  "version": "1.0.87",
+  "version": "1.0.88",
+  "description": "由節點與連線資料自動佈局產製流程圖PNG與SVG",
   "main": "dist/w-flowchart.umd.js",
   "dependencies": {
     "@terrastruct/d2": "0.1.33",
     "sharp": "^0.35.6",
-    "w-playwright": "^1.0.11",
-    "wsemi": "^1.9.106"
+    "w-playwright": "^1.0.12",
+    "wsemi": "^1.9.107"
   },
   "devDependencies": {
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
-    "w-package-tools": "^1.1.36",
-    "w-package-tools-e2e": "^1.0.77"
+    "w-package-tools": "^1.1.37",
+    "w-package-tools-e2e": "^1.0.78"
   },
   "scripts": {
     "test": "mocha --parallel \"test/*.test.mjs\" --timeout 180000",
@@ -26,7 +27,13 @@
     "package",
     "tool",
     "flowchart",
-    "nodejs"
+    "nodejs",
+    "diagram",
+    "layout",
+    "PNG",
+    "SVG",
+    "流程圖",
+    "自動佈局"
   ],
   "author": "yuda-lyu(semisphere)",
   "license": "MIT"

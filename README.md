@@ -8,8 +8,25 @@ A package for flowchart.
 [![npm download](https://img.shields.io/npm/dm/w-flowchart.svg)](https://npmjs.org/package/w-flowchart) 
 [![jsdelivr download](https://img.shields.io/jsdelivr/npm/hm/w-flowchart.svg)](https://www.jsdelivr.com/package/npm/w-flowchart)
 
-## Documentation
-To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-flowchart/w-flowchart.html).
+## 定位
+由節點與連線資料自動佈局產製流程圖PNG與SVG
+
+## 何時用 / 不適用
+- 適用:由程式內之節點、連線與群組資料自動佈局,產製放入文件或報告之流程圖
+- 適用:批次產圖,輸出 PNG 或 SVG(`opt.output`;`p9` 不支援 SVG)
+- 適用:需要比較不同繪圖引擎之版面(`opt.mode` 之 `p1`～`p10`)
+- 不適用:讓使用者在畫面上拖拉編輯流程圖請用 `w-flow-vue`
+- 不適用:甘特圖請用 `w-ganttchart`,圓形、六邊形與層級樹資訊圖請用 `w-infographic`
+- 不適用:無法連外之環境(除 `p5` 外,各產線渲染時由 CDN 載入繪圖庫;預設之 `p10` 亦同)
+
+## API 一覽
+<!-- wpt:api:start -->
+
+| 名稱 | 參數 | 說明 |
+| --- | --- | --- |
+| WFlowchart | inp, [inp.dir], inp.nodes, inp.edges, [opt], [opt.mode], [opt.output] | 產製流程圖 PNG |
+
+<!-- wpt:api:end -->
 
 ## Installation
 
@@ -34,6 +51,32 @@ npm i w-flowchart
 5. **一律加入之守門參數**:w-playwright 於每次啟動之命令列恰給一個 `--disable-features`(Playwright 預設清單＋`AutofillAiWalletPrivatePasses`＋呼叫端自給者,置於呼叫端 args 之末),並以 `ignoreDefaultArgs` 去掉 Playwright 預設之那一串。原因:Windows 上 Chromium 153 起,每啟動一個新的瀏覽器根行程,即以無效密碼替目前之 Windows 使用者呼叫一次 `LogonUser`(安全性紀錄 4625、錯誤密碼次數 +1,本機原則 10 分鐘內 10 次即鎖定帳號);停用功能 `AutofillAiWalletPrivatePasses` 即不再發生。本套件之使用者不能停用此守門。
 6. **不支援之環境**:`PWDEBUG` 為 inspector 模式之值、`SELENIUM_REMOTE_URL` 有值時(會使守門失效),啟動 reject `E_ENV`。
 7. **行為變更**(自改經 w-playwright 啟動起):①啟動失敗時 `WFlowchart()` reject 之 Error 帶 w-playwright 之 `code`(`E_BROWSER_MISSING`、`E_LAUNCH`、`E_LAUNCH_TIMEOUT`、`E_ENV`、`E_PW_VERSION`),訊息為固定詞彙,不再是 Playwright 之原訊息(如 `Executable doesn't exist`);②環境變數 `W_PLAYWRIGHT_LOGON_GUARD` 開啟(預設關)時,w-playwright 於啟動非 headless shell 之瀏覽器前檢查錯誤密碼次數;本套件只啟動 headless shell,不受此守門限制;③輸出之 PNG／SVG 不變(同 Playwright 1.64.1、同參數,只多守門功能)。
+
+## 用法
+改寫自 `src/WFlowchart.mjs` 之說明範例(換用較少之節點)。
+```alias
+import fs from 'fs'
+import WFlowchart from 'w-flowchart'
+
+//前置條件: 已以w-playwright之ensureChromium()取得受管無頭瀏覽器; 繪圖庫由CDN載入, 執行時須可連網
+let inp = {
+    dir: 'LR',
+    nodes: [
+        { id: 'A', label: '收件', cls: 'blue' },
+        { id: 'B', label: '審查', cls: 'green' },
+        { id: 'C', label: '結案', cls: 'orange' },
+    ],
+    edges: [
+        { from: 'A', to: 'B' },
+        { from: 'B', to: 'C', label: '通過' },
+    ],
+}
+
+let buf = await WFlowchart(inp) //回傳PNG之Buffer; 要SVG字串可給{ output: 'svg' }
+fs.writeFileSync('./flowchart.png', buf)
+console.log(buf.subarray(1, 4).toString())
+// => PNG
+```
 
 ## Example
 
@@ -70,3 +113,6 @@ fs.writeFileSync('flowchart.svg', svg)
 ```
 
 label 換行行為(p10):label 過寬時會依最大寬度自動斷行(中文於字間、英數於空白/標點,不會攔腰斷字);label 內可用 `\n` 強制換行(節點、群組標題、菱形與邊標籤皆支援),其餘空白照常摺疊。其他產線(p1~p9)之換行行為依各引擎而定。
+
+## Documentation
+To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-flowchart/w-flowchart.html).
