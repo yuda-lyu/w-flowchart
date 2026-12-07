@@ -202,6 +202,10 @@ window.renderFig = async function(spec){
         if(parentId || !hasCycle){ go['elk.position']='('+g.mi+','+g.mi+')' }
         children.push({ id:g.id, labels:[{text:g.label, width:gm.w+12, height:gm.h+6}], layoutOptions:go, children:sub.children, edges:sub.edges }) })
       spec.nodes.filter(n=>n.parent===parentId).forEach(n=>{ const va=VALIGN[(gById[parentId]&&gById[parentId].align)||DEF_VALIGN]||'TOP'; const lo={ 'elk.alignment':va }; if(parentId || !hasCycle){ lo['elk.position']='('+n.mi+','+n.mi+')' } const ch={ id:n.id, width:size[n.id].w, height:size[n.id].h, layoutOptions:lo }; const nps=portsByNode[n.id]; if(nps){ lo['elk.portConstraints']='FIXED_SIDE'; ch.ports=nps.map(p=>({ id:p.id, layoutOptions:{ 'elk.port.side':p.side } })) } children.push(ch) })
+      // 含環之圖根層以 MODEL_ORDER 斷環(見 rootOpts): ELK 以 children 之放入順序為 model order, 來源序大於目標序之邊即視為回邊,
+      //   故根層之容器與葉節點須依數據序(mi)混排; 否則容器一律在前, 數據序在容器之前之葉節點指向容器成員之邊被反轉。
+      //   只排根層: model order 只給根層之直接子項(strategy 只設於根層), 巢狀容器重排只會改變其內部版面。不含環者不走 MODEL_ORDER, 維持原順序。
+      if(!parentId && hasCycle){ const miOf=new Map(spec.groups.concat(spec.nodes).map(o=>[o.id,o.mi])); children.sort((a,b)=>miOf.get(a.id)-miOf.get(b.id)) }
       spec.edges.filter(e=>e.container===parentId).forEach(e=>{ edges.push(elkEdge(e)) })
       return { children, edges }
     }

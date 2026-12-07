@@ -2,6 +2,13 @@
 
 本檔為執行工作時特有之累積經驗,留給後續之嘗試、執行與判斷,由agent自行編列、擴充與維護.過長時抽出舊者為`experience_<年月日>.md`,並於本檔註明何時抽出.
 
+## 2026-12-08 p10 含環圖之根層斷環依數據序(Gitea semi/opensrcOper #321)
+
+- **ELK 之 model order 只給「父圖設有 model order 類選項」者之直接子項**:本產線只在根層設 `cycleBreaking.strategy=MODEL_ORDER`,故巢狀容器重排 children 不影響其斷環依據,只改 ELK 預設策略之平手處理(實測:巢狀含環案兩節點上下對調)與 SVG 繪製順序.直覺之「各層一致排序」會多改一張基準且可能翻轉巢狀版面.
+- **查 elkjs 行為可直接讀快取之 bundle**:`test/_cache/cdn/<sha256>`(清單 `test/tools/cdn.manifest.json` 查 `elk.bundled.js`),GWT 混淆但屬性鍵字串仍在;搭配在舞台頁直接呼叫 `new ELK().layout()` 之小探針,比推論快.要看產線實際交給 ELK 之圖,包 `window.ELK.prototype.layout` 深拷貝引數即可(測後還原).
+- **改動落在 `PAGE_HTML` template literal 內時,機械變異工具產生 0 個變異**(整段是字串),須手列自訂變異;`node --check` 與 eslint 亦查不到頁面腳本之語法,靠實際渲染把關.
+- **`nodes` 只有一條序列**(群組節點與葉節點共用),故「依數據序」對容器即「其群組節點之位置」;需求或回報若以成員位置想像容器之序,會與實作不符.
+
 ## 2026-11-26 CDN 路由改用 w-playwright 啟動後鉤子(排程第 651 項;只改測試端)
 
 - **結果**:`installCdn()` 以 `wpw.onBrowserCreated((t) => cdn.routeBrowser(t))` 取代「`setBrowserTypeForTest` 替身內自包 `cdn.routeBrowser(await next())`」,回傳還原函數;`unit-cdnWiring` 12 → 18 案;全套 385 → 391 passing,標準圖 0 張改變,`src` 0 行.規則見規則帳本規則 3(R-FC-CDN-02、04).

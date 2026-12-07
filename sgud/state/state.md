@@ -2,7 +2,14 @@
 
 本檔記當前已開發功能之最新狀態:各功能做到哪裡、對應之規則帳本條目與測試檔、已知缺口與待辦、最近一次驗證或發布之版本.只記現況,不寫過程(過程寫入`sgud/exp/experience.md`).規則帳本為藍圖(`sgud/rule/rulebook.md`),兩者比對即知尚未做到者.
 
-## 最近一次驗證(2026-11-26,排程第 651 項:測試之 CDN 路由改用 w-playwright 啟動後鉤子)
+## 最近一次驗證(2026-12-08,排程第 992 項:p10 含環圖之根層斷環依數據之節點順序,Gitea semi/opensrcOper #321)
+
+- 套件版號 1.0.88(本輪未改版、未發布、未提交;`dist/`、`script.txt`、`package.json`、標準圖皆 0 改動).
+- `src/p10/gen.mjs` `build()`:含環時根層 children 依數據序混排(規則帳本規則 4);不含環與巢狀容器之順序不變.
+- 新增 `test/unit-p10CycleOrder.test.mjs` 7 案;全套 `npm test`:**398 passing、0 failing、0 pending**(約 3 分;前次記錄之 391 + 7).p10 之 43 個渲染案 SVG 逐字與 PNG 快照 0 變更.
+- 手列變異 12 項全數擊殺(改動行在 `PAGE_HTML` 字串內,機械變異不適用).
+
+## 前次驗證(2026-11-26,排程第 651 項:測試之 CDN 路由改用 w-playwright 啟動後鉤子)
 
 - 套件版號 1.0.67(本輪未改版、未發布、未提交;`src/`、`package.json`、`script.txt`、`dist/`、標準圖皆 0 改動;只改測試端 4 檔:`test/tools/cdn.mjs`、`test/unit-cdnWiring.test.mjs`、`test/api-wpwWiring.test.mjs`、`test/p10.test.mjs`;相依為 w-playwright 1.0.6、w-package-tools-e2e 1.0.55).
 - `installCdn()` 改以 `wpw.onBrowserCreated((t) => cdn.routeBrowser(t))` 掛路由(鉤子之註冊集中於橋接檔一處),回傳還原函數;刪除 `setBrowserTypeForTest` 替身內自包 `cdn.routeBrowser(await next())` 之接線(橋接檔與 `api-wpwWiring.test.mjs`)與其「每處 `next()` 皆包裝」之靜態守門;改為「鉤子已掛、啟動出口 `cdn.isRouted(browser)`」守門(規則帳本 R-FC-CDN-04,8 案;R-FC-CDN-02 增 1 案).`p10.test.mjs` 之 `before` 時限改 `cdn.hookTimeoutMs + wpw.LAUNCH_HOOK_TIMEOUT_MS`(串行相加).
@@ -45,13 +52,15 @@
 | 以資料自動佈局並繪製流程圖(`src/WFlowchart.mjs`,p1~p10 十條產線) | 可用 | — | `test/wflowchart.test.mjs`、`test/p1~p9.test.mjs`、`test/p10.test.mjs` |
 | p1~p9 渲染回歸(PNG 快照基準) | 已涵蓋 16 合成案 + 12 範例圖,基準為 `test/pics/<mode>/<案>.png` | 規則 1 | `test/snapshot.mjs`(共用層)經各 `pN.test.mjs` 調用 |
 | p10 渲染回歸(結構不變量 + SVG 逐字 + PNG 快照) | 已涵蓋合成案、菱形、方位、真圖,另含菱形 13 種進出組合單元驗證 | 規則 1 | `test/p10.test.mjs` |
-| 影像比對度量(pixelmatch 8) | 已套用於兩處呼叫點,守門為上列兩測試之比對本身 | 規則 1 | 同上 |
+| p10 含環圖之回邊依數據之節點順序(根層) | 已完成;巢狀容器內部之環不依數據序(見已知缺口) | 規則 4(R-FC-P10-ORDER-01~04) | `test/unit-p10CycleOrder.test.mjs` |
+| 影像比對度量(pixelmatch 8) | 已套用於兩處呼叫點,守門為 p1~p10 渲染回歸之比對本身 | 規則 1 | `test/p10.test.mjs`、`test/snapshot.mjs` |
 | 渲染瀏覽器(w-playwright ^1.0.1 → playwright-core 1.64.1) | p1~p10 標準圖綁定 Chromium 156 headless shell;換版處置程序見規則 1(換版即升 w-playwright) | 規則 1 | 同上 |
 | 瀏覽器啟動經 w-playwright(單一啟動點 `src/common/launchBrowser.mjs`,10 站點) | 已完成;接線測試 20 案＋盤點 4 案;逐站點變異 11 次皆轉紅;`src/test/toolg` 直接匯入 playwright 0 處 | 規則 2(R-FC-WPW-01~04) | `test/api-wpwWiring.test.mjs`、`test/unit-wpwOnly.test.mjs` |
 | 測試不連 CDN(共用函式 `createCdnLocal` 之接線:啟動後鉤子路由、Node 端 fetch 補丁、清單、離線) | 已完成;接線測試 18 案;鉤子接線 10 類變異全轉紅;斷網情境、冷快取、發布包配置全套皆綠 | 規則 3(R-FC-CDN-01~05) | `test/unit-cdnWiring.test.mjs`(橋接檔 `test/tools/cdn.mjs`);各 pN 測試經 `snapshot.mjs`／`lib.mjs` 接線 |
 
 ## 已知缺口與待辦
 
+- **p10 回邊判定之範圍**(規則帳本規則 4〈已知限制〉):巢狀容器內部之環由 ELK 預設策略斷,不依數據序(elkjs 0.11.1 於巢狀容器設 `MODEL_ORDER` 會拋錯);容器之序取群組節點之位置,群組節點宣告在流程位置之外者回邊會落在非預期之邊.
 - **p6 `flat-tb` 之偶發逾時(2026-11-25,根因未證實)**:第一次冷快取全套中 p6 之第一案(`[合成] flat-tb`)逾 180 秒(其餘 396 案通過);同案單檔重跑 10 次全過,其後 18 次全套(含冷快取 4 次)0 失敗(2026-11-25 改用共用函式後再 6 次全套含冷快取 1 次亦 0 失敗).該案頁面僅載入 `g6` 一檔並於 `page.evaluate(renderFig)`／`snap` 等待 G6,這兩處與 `document.fonts.ready` 皆無逾時(`src/p6/gen.mjs:183-188`),頁面端懸置時會拖到 mocha 之 180 秒.未發現路由或快取路徑會致懸置之機制,也無法排除為既有之 G6／瀏覽器偶發;失敗率 1/25 次全套.再現時請保留當次 log 並比對是否為首輪啟動之尖峰負載.
 - 取得鎖之「判定殘留與改名之間」仍有極小空窗(共用庫 README §2.13〈限制〉⑧),至多重複下載,不損檔.
 - `test/snapshot.mjs`(含 p5)於 `before` 一律 `cdn.ensure()`;p5(D2/WASM)不用 CDN,離線且快取缺檔時 p5 也會因此失敗(輕微).

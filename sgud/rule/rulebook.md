@@ -146,3 +146,39 @@ node node_modules/w-package-tools-e2e/tools/genCdnManifest.mjs --roots test/tool
 **修改 `src/common/cdn.mjs`(增刪庫或改版本)之處置**:① 執行上列 `genCdnManifest.mjs`(連網;不加 `--check`)重產清單並入版控,審視差異;② 跑 `test/unit-cdnWiring.test.mjs`(R-FC-CDN-01 轉綠);③ 渲染結果改變者依規則 1 之程序處理標準圖;④ 舊快取檔不會被清(內容定址,無害),要釋放空間時直接刪除 `test/_cache`.
 
 **已知限制**(共用庫 README §2.13〈限制〉):路由只攔 Playwright 看得到之網路請求;SharedWorker 之請求、任何 Worker 內之 WebSocket、`context.request`(`APIRequestContext`)無 route 亦無事件(本套件之頁面皆不用);Node 端只覆寫全域 `fetch`.清單之 sha256 於首次取得時釘選,信任錨為首次產生清單當下之 jsDelivr 內容.`test/snapshot.mjs` 對 p5(無瀏覽器)亦 `cdn.ensure()`,離線且快取缺檔時 p5 亦失敗(輕微).
+
+## 規則 4:p10 含環圖之根層斷環依數據之節點順序(2026-12-08,使用端回報,Gitea semi/opensrcOper #321)
+
+**背景**:p10 對含環之圖於根層設 `elk.layered.cycleBreaking.strategy=MODEL_ORDER`(位置提示 `elk.position` 在含環時根層不加).該策略以「子項交給 ELK 之順序」判定回邊,而 `build()` 先放全部群組、再放葉節點,與數據序不一致:數據序在群組之前之葉節點指向群組成員之邊被反轉(畫成逆流向).
+
+**ELK 之依據**(elkjs 0.11.1 之 `elk.bundled.js`;GWT 混淆後之函式名,換版即變):`ElkGraphImporter.importHierarchicalGraph`(`K$b`)依 children 陣列順序給 `MODEL_ORDER` 序號,且只給「父圖設有 model order 類選項」(`M$b` 判定)者之直接子項;`ModelOrderCycleBreaker.process`(`cCc`)把「目標序小於來源序」之邊一律反轉(不論是否在環上).
+
+| 條 | 規則 | 測試(`test/unit-p10CycleOrder.test.mjs`) |
+|---|---|---|
+| R-FC-P10-ORDER-01 | 含環(`hasCycle`)時,根層交給 ELK 之 children 依數據序 `mi` 混排(容器以其群組節點在 `nodes` 之位置) | TB、LR 各一案;環只在容器內一案;群組節點宣告在成員之後一案;根層子項順序一案;公開入口 SVG 一案 |
+| R-FC-P10-ORDER-02 | 不含環之圖不重排(各層維持群組在前、葉節點在後),ELK 輸入逐字不變 | 不含環之子項順序一案;`test/p10.test.mjs` 之 SVG 逐字快照 |
+| R-FC-P10-ORDER-03 | 巢狀容器不重排(含環亦然):其子項拿不到 model order,重排只改 ELK 預設斷環之平手處理與 SVG 繪製順序;不得於巢狀容器另設 `MODEL_ORDER`(elkjs 0.11.1 拋 `TypeError`) | 根層子項順序一案(斷言巢狀容器順序不變) |
+| R-FC-P10-ORDER-04 | 邊之放入順序不處理:斷環只比節點序,邊序不參與 | —(依上列函式;對調邊序之版面相同) |
+
+**盤點指令**:
+
+```
+git grep -n -E "cycleBreaking|MODEL_ORDER'|considerModelOrder|forceNodeModelOrder" -- "src/*.mjs"
+git grep -n -E "children\.(push|sort)\(" -- src/p10/gen.mjs        # 子項之放入與重排站點
+git grep -n -i -E "elkjs|layout-elk" -- "src/*.mjs"                 # 使用 ELK 之產線;預期只有 p2、p10(另命中 common/cdn.mjs 之版本表)
+```
+
+| 站點 | 判定 |
+|---|---|
+| `src/p10/gen.mjs` `build()` 根層(`!parentId && hasCycle`) | 已套 |
+| `src/p10/gen.mjs` `build()` 巢狀層 | 刻意不套(R-FC-P10-ORDER-03) |
+| `src/p10/gen.mjs` `build()` 邊之放入 | 刻意不套(R-FC-P10-ORDER-04) |
+| `src/p2`(mermaid 11 + layout-elk) | 不適用:未設斷環策略(`config.elk.cycleBreakingStrategy` 無值,ELK 預設 GREEDY);節點與子群組由 mermaid 依數據序建立 |
+| `src/p1`、`p3`~`p9` | 不適用:非 ELK(dagre／graphre／D2 dagre／antv-dagre) |
+
+**已知限制**(改前即有或屬設計取捨,本規則不處理):
+- 容器之序＝其群組節點在 `nodes` 之位置;群組節點宣告在某個「指向其成員之節點」之前後,決定該邊是正向邊或回邊.群組節點排在整個陣列末尾者,指向其成員之邊皆被視為回邊.
+- 巢狀容器內部之環由 ELK 預設策略斷,不依數據序.
+- `hasCycle` 依邊之端點 id 判定;只在「葉節點提升到容器」後才成環之圖不算含環,走原路徑.
+
+**變異驗證**(2026-12-08):改動行位於 `PAGE_HTML` template literal 內,機械變異產生 0 項,改以 `mutcheck --custom` 手列 12 項(拿掉排序、條件之 5 種改法、比較反向、改依 id 排、數據序表漏群組／漏葉節點／一律 0、容器之序改取群組節點與直接成員之最小序),對 `unit-p10CycleOrder.test.mjs` + `p10.test.mjs` 全數擊殺.
