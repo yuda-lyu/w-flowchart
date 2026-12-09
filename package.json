@@ -1,19 +1,19 @@
 {
   "name": "w-flowchart",
-  "version": "1.0.92",
+  "version": "1.0.93",
   "description": "由節點與連線資料自動佈局產製流程圖PNG與SVG",
   "main": "dist/w-flowchart.umd.js",
   "dependencies": {
     "@terrastruct/d2": "0.1.33",
     "sharp": "^0.35.6",
     "w-playwright": "^1.0.14",
-    "wsemi": "^1.9.110"
+    "wsemi": "^1.9.111"
   },
   "devDependencies": {
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
     "w-package-tools": "^1.1.40",
-    "w-package-tools-e2e": "^1.0.81"
+    "w-package-tools-e2e": "^1.0.82"
   },
   "scripts": {
     "test": "mocha --parallel \"test/*.test.mjs\" --timeout 180000",
