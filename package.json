@@ -1,6 +1,6 @@
 {
   "name": "w-flowchart",
-  "version": "1.0.95",
+  "version": "1.0.96",
   "description": "由節點與連線資料自動佈局產製流程圖PNG與SVG",
   "main": "dist/w-flowchart.umd.js",
   "dependencies": {
@@ -13,7 +13,7 @@
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
     "w-package-tools": "^1.1.40",
-    "w-package-tools-e2e": "^1.0.84"
+    "w-package-tools-e2e": "^1.0.85"
   },
   "scripts": {
     "test": "mocha --parallel \"test/*.test.mjs\" --timeout 180000",
