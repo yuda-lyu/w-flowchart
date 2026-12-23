@@ -46,7 +46,7 @@ direction: <DIR_MAP[data.dir]>
 
 - `ed.kind === 'dashed'`：補 `{ style.stroke-dash: 4 }`。
 - `ed.label` 存在時補 `: "label"`。
-- `$` 字元以 `esc()` 轉成 `\$`，避免 D2 變數展開。
+- 標籤（節點、群組、邊）經 `esc()` 跳脫 `\`、`"`、`$`（避免字串提前結束與 D2 變數展開），換行轉 `\n`。
 
 ## 自動化機制
 

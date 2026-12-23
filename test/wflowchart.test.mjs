@@ -76,16 +76,13 @@ describe('WFlowchart(inp, opt) → PNG Buffer', function() {
     })
 
     it('p9 不支援 svg 輸出應拋錯', async function() {
-        await assert.rejects(() => WFlowchart(inp, { mode: 'p9', output: 'svg' }), /不支援 svg/)
+        await assert.rejects(() => WFlowchart(inp, { mode: 'p9', output: 'svg' }), { message: `invalid opt.output: mode p9 supports 'png' only` })
     })
 
-    it('拒絕非法 opt.output 字串', async function() {
-        await assert.rejects(() => WFlowchart(inp, { output: 'jpg' }), /invalid opt\.output/)
-    })
-
-    it('拒絕非法 opt.mode 字串', async function() {
-        await assert.rejects(() => WFlowchart(inp, { mode: 'p99' }), /invalid opt\.mode/)
-        await assert.rejects(() => WFlowchart(inp, { mode: 'abc' }), /invalid opt\.mode/)
+    it('不在列舉內之 opt.mode 與 opt.output 以預設(p10、png)出圖', async function() {
+        const [got, dflt] = [await WFlowchart(inp, { mode: 'p99', output: 'jpg' }), await WFlowchart(inp)]
+        assert.ok(Buffer.isBuffer(got))
+        assert.ok(got.equals(dflt), '與未給 opt 者應為同一張圖')
     })
 
     it('拒絕非法 inp', async function() {

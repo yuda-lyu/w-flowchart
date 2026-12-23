@@ -1,0 +1,3641 @@
+{
+ "p1 rich svg": [
+  "flowchart LR\n  n_d{\"判斷?\"}\n  n_x_y[\" \"]\n  n_x_y_2[\"淨化同名甲\"]\n  n_x_y_3[\"淨化同名乙\"]\n  n_empty[\" \"]\n  n_length[\"長度\"]\n  subgraph n_g[\"群組甲\"]\n    n_constructor[\"服務 (甲/2)\"]\n    subgraph n_h[\"子群\"]\n      n_1[\"數字識別\"]\n    end\n  end\n  subgraph n_toString[\"自訂群組\"]\n  end\n  n_1 --> |\"呼叫\"| n_constructor\n  n_constructor --> n_d\n  n_d -..-> |\"退回\"| n_1\n  n_d --> n_x_y\n  n_x_y --> n_x_y_2\n  n_x_y_2 --> |\"5\"| n_x_y_3\n  n_g --> |\"群組出邊\"| n_d\n  n_d --> n_length\n  n_toString --> n_h\n  n_x_y_3 --> n_x_y_3\n  n_length --> n_empty\n  classDef blueG fill:#f5f9fe,stroke:#3f6fb0,stroke-width:1.8px,color:#3f6fb0\n  classDef greenG2 fill:#eaf4ef,stroke:#348a5c,stroke-width:1.8px,color:#348a5c\n  classDef green fill:#eaf4ef,stroke:#348a5c,stroke-width:1.5px,color:#1c2b36\n  classDef orange fill:#fcf0e2,stroke:#c46e1a,stroke-width:1.5px,color:#1c2b36\n  classDef diamond fill:#fcf0e2,stroke:#c46e1a,stroke-width:1.6px,color:#23303a\n  classDef clsOther fill:#eef4fb,stroke:#3f6fb0,stroke-width:1.5px,color:#1c2b36\n  classDef clsOtherG fill:#eef4fb,stroke:#3f6fb0,stroke-width:1.8px,color:#1c2b36\n  classDef red fill:#fbecea,stroke:#c0392b,stroke-width:1.5px,color:#23303a\n  classDef done fill:#eaf4ef,stroke:#256046,stroke-width:1.5px,color:#256046\n  classDef purple fill:#f4f0fa,stroke:#8163ad,stroke-width:1.5px,color:#23303a\n  class n_g blueG\n  class n_h greenG2\n  class n_1 green\n  class n_constructor orange\n  class n_d diamond\n  class n_x_y,n_length clsOther\n  class n_toString clsOtherG\n  class n_x_y_2 red\n  class n_x_y_3 done\n  class n_empty purple"
+ ],
+ "p1 special svg": [
+  "flowchart TB\n  n_a[\"a#34;b#35;c#38;d#60;e#62;f#96;g#92;h\"]\n  n_c[\"$x ${y} {z} (w)<br/>第二行\"]\n  n_e[\"#60;開頭\"]\n  n_f[\"#35; 井\"]\n  n_same1[\"同名\"]\n  n_same2[\"同名\"]\n  n_blank[\"  \"]\n  subgraph n_G[\"[x]|y;z\"]\n    n_b{\"#37;#37;c #36;#36;d #58;e#35; fa#58;fa-x #60;br#62;<br/>2\"}\n  end\n  n_a --> |\"#34;q#34;|[r];\"| n_b\n  n_b --> |\"#60;/script#62;\"| n_c\n  n_c --> n_e\n  n_e --> |\"#35;#92;\"| n_f\n  n_f --> n_same1\n  n_same1 --> n_same2\n  n_same2 --> n_blank\n  classDef blue fill:#eef4fb,stroke:#3f6fb0,stroke-width:1.5px,color:#1c2b36\n  classDef greenG fill:#f0f7f3,stroke:#348a5c,stroke-width:1.8px,color:#348a5c\n  classDef diamond fill:#fcf0e2,stroke:#c46e1a,stroke-width:1.6px,color:#23303a\n  classDef orange fill:#fcf0e2,stroke:#c46e1a,stroke-width:1.5px,color:#1c2b36\n  classDef red fill:#fbecea,stroke:#c0392b,stroke-width:1.5px,color:#23303a\n  class n_a,n_f,n_same1,n_same2,n_blank blue\n  class n_G greenG\n  class n_b diamond\n  class n_c orange\n  class n_e red"
+ ],
+ "p1 vertical svg": [
+  "flowchart BT\n  n_p[\"上\"]\n  n_q[\"下\"]\n  n_p --> n_q\n  classDef blue fill:#eef4fb,stroke:#3f6fb0,stroke-width:1.5px,color:#1c2b36\n  class n_p,n_q blue"
+ ],
+ "p1 reverse svg": [
+  "flowchart RL\n  n_p[\"右\"]\n  n_q[\"左\"]\n  n_p --> n_q\n  classDef blue fill:#eef4fb,stroke:#3f6fb0,stroke-width:1.5px,color:#1c2b36\n  class n_p,n_q blue"
+ ],
+ "p2 rich svg": [
+  [
+   "---\nconfig:\n  layout: elk\n---\nflowchart LR\n  subgraph n_g[\"群組甲\"]\n    direction TB\n    subgraph n_h[\"子群\"]\n      direction TB\n      n_1[\"數字識別\"]\n    end\n    n_constructor[\"服務 (甲/2)\"]\n  end\n  n_d{\"判斷?\"}\n  n_x_y[\" \"]\n  subgraph n_toString[\"自訂群組\"]\n    direction TB\n  end\n  n_x_y_2[\"淨化同名甲\"]\n  n_x_y_3[\"淨化同名乙\"]\n  n_empty[\" \"]\n  n_length[\"長度\"]\n  n_1 -->|\"呼叫\"| n_constructor\n  n_constructor --> n_d\n  n_d -.->|\"退回\"| n_1\n  n_d --> n_x_y\n  n_x_y --> n_x_y_2\n  n_x_y_2 -->|\"5\"| n_x_y_3\n  n_g -->|\"群組出邊\"| n_d\n  n_d --> n_length\n  n_toString --> n_h\n  n_x_y_3 --> n_x_y_3\n  n_length --> n_empty\n  classDef blueG fill:#f5f9fe,stroke:#3f6fb0,stroke-width:1.5px,color:#3f6fb0;\n  classDef greenG2 fill:#eaf4ef,stroke:#348a5c,stroke-width:1.5px,color:#348a5c;\n  classDef green fill:#eaf4ef,stroke:#348a5c,stroke-width:1.5px,color:#1c2b36;\n  classDef orange fill:#fcf0e2,stroke:#c46e1a,stroke-width:1.5px,color:#1c2b36;\n  classDef diamond fill:#fcf0e2,stroke:#c46e1a,stroke-width:1.5px,color:#23303a;\n  classDef clsOther fill:#eef4fb,stroke:#3f6fb0,stroke-width:1.5px,color:#1c2b36;\n  classDef clsOtherG fill:#eef4fb,stroke:#3f6fb0,stroke-width:1.5px,color:#1c2b36;\n  classDef red fill:#fbecea,stroke:#c0392b,stroke-width:1.5px,color:#23303a;\n  classDef done fill:#eaf4ef,stroke:#256046,stroke-width:1.5px,color:#256046;\n  classDef purple fill:#f4f0fa,stroke:#8163ad,stroke-width:1.5px,color:#23303a;\n  class n_g blueG;\n  class n_h greenG2;\n  class n_1 green;\n  class n_constructor orange;\n  class n_d diamond;\n  class n_x_y,n_length clsOther;\n  class n_toString clsOtherG;\n  class n_x_y_2 red;\n  class n_x_y_3 done;\n  class n_empty purple;",
+   0
+  ]
+ ],
+ "p2 special svg": [
+  [
+   "---\nconfig:\n  layout: elk\n---\nflowchart TB\n  n_a[\"a#34;b#35;c#38;d#60;e#62;f#96;g#92;h\"]\n  subgraph n_G[\"[x]|y;z\"]\n    direction LR\n    n_b{\"#37;#37;c #36;#36;d #58;e#35; fa#58;fa-x #60;br#62;\n2\"}\n  end\n  n_c[\"$x ${y} {z} (w)\n第二行\"]\n  n_e[\"#60;開頭\"]\n  n_f[\"#35; 井\"]\n  n_same1[\"同名\"]\n  n_same2[\"同名\"]\n  n_blank[\"  \"]\n  n_a -->|\"#34;q#34;|[r];\"| n_b\n  n_b -->|\"#60;/script#62;\"| n_c\n  n_c --> n_e\n  n_e -->|\"#35;#92;\"| n_f\n  n_f --> n_same1\n  n_same1 --> n_same2\n  n_same2 --> n_blank\n  classDef blue fill:#eef4fb,stroke:#3f6fb0,stroke-width:1.5px,color:#1c2b36;\n  classDef greenG fill:#f0f7f3,stroke:#348a5c,stroke-width:1.5px,color:#348a5c;\n  classDef diamond fill:#fcf0e2,stroke:#c46e1a,stroke-width:1.5px,color:#23303a;\n  classDef orange fill:#fcf0e2,stroke:#c46e1a,stroke-width:1.5px,color:#1c2b36;\n  classDef red fill:#fbecea,stroke:#c0392b,stroke-width:1.5px,color:#23303a;\n  class n_a,n_f,n_same1,n_same2,n_blank blue;\n  class n_G greenG;\n  class n_b diamond;\n  class n_c orange;\n  class n_e red;",
+   0
+  ]
+ ],
+ "p2 vertical svg": [
+  [
+   "---\nconfig:\n  layout: elk\n---\nflowchart BT\n  n_p[\"上\"]\n  n_q[\"下\"]\n  n_p --> n_q\n  classDef blue fill:#eef4fb,stroke:#3f6fb0,stroke-width:1.5px,color:#1c2b36;\n  class n_p,n_q blue;",
+   0
+  ]
+ ],
+ "p2 reverse svg": [
+  [
+   "---\nconfig:\n  layout: elk\n---\nflowchart RL\n  n_p[\"右\"]\n  n_q[\"左\"]\n  n_p --> n_q\n  classDef blue fill:#eef4fb,stroke:#3f6fb0,stroke-width:1.5px,color:#1c2b36;\n  class n_p,n_q blue;",
+   0
+  ]
+ ],
+ "p3 rich svg": [
+  [
+   "",
+   ""
+  ],
+  "#spacing: 40\n#direction: right\n#font: Microsoft JhengHei\n#.blue: fill=#eef4fb stroke=#3f6fb0\n#.green: fill=#eaf4ef stroke=#348a5c\n#.orange: fill=#fcf0e2 stroke=#c46e1a\n#.purple: fill=#f4f0fa stroke=#8163ad\n#.red: fill=#fbecea stroke=#c0392b\n#.done: fill=#eaf4ef stroke=#256046\n#.blueg: fill=#f5f9fe stroke=#3f6fb0\n#.bluegb: fill=#eef4fb stroke=#3f6fb0\n#.greeng: fill=#f0f7f3 stroke=#348a5c\n#.greengb: fill=#eaf4ef stroke=#348a5c\n#.orangeg: fill=#fdf6ec stroke=#c46e1a\n#.purpleg: fill=#faf7fd stroke=#8163ad\n[<blueg>群組甲]\n[<greengb>子群]\n[<green>數字識別]\n[<orange>服務 (甲/2)]\n[<choice>判斷?]\n[<clsother>0]\n[<clsotherg>自訂群組]\n[<red>淨化同名甲]\n[<done>淨化同名乙]\n[<purple>1]\n[<clsother>長度]\n[群組甲] --> [子群]\n[子群] --> [數字識別]\n[群組甲] --> [服務 (甲/2)]\n[數字識別] 呼叫 -> [服務 (甲/2)]\n[服務 (甲/2)] -> [判斷?]\n[判斷?] 退回 --> [數字識別]\n[判斷?] -> [0]\n[0] -> [淨化同名甲]\n[淨化同名甲] 5 -> [淨化同名乙]\n[群組甲] 群組出邊 -> [判斷?]\n[判斷?] -> [長度]\n[自訂群組] -> [子群]\n[淨化同名乙] -> [淨化同名乙]\n[長度] -> [1]",
+  "#spacing: 40\n#direction: right\n#font: Microsoft JhengHei\n#.blue: fill=#eef4fb stroke=#3f6fb0\n#.green: fill=#eaf4ef stroke=#348a5c\n#.orange: fill=#fcf0e2 stroke=#c46e1a\n#.purple: fill=#f4f0fa stroke=#8163ad\n#.red: fill=#fbecea stroke=#c0392b\n#.done: fill=#eaf4ef stroke=#256046\n#.blueg: fill=#f5f9fe stroke=#3f6fb0\n#.bluegb: fill=#eef4fb stroke=#3f6fb0\n#.greeng: fill=#f0f7f3 stroke=#348a5c\n#.greengb: fill=#eaf4ef stroke=#348a5c\n#.orangeg: fill=#fdf6ec stroke=#c46e1a\n#.purpleg: fill=#faf7fd stroke=#8163ad\n[<blueg>群組甲]\n[<greengb>子群]\n[<green>數字識別]\n[<orange>服務 (甲/2)]\n[<choice>判斷?]\n[<clsother>0]\n[<clsotherg>自訂群組]\n[<red>淨化同名甲]\n[<done>淨化同名乙]\n[<purple>1]\n[<clsother>長度]\n[群組甲] --> [子群]\n[子群] --> [數字識別]\n[群組甲] --> [服務 (甲/2)]\n[數字識別] 呼叫 -> [服務 (甲/2)]\n[服務 (甲/2)] -> [判斷?]\n[判斷?] 退回 --> [數字識別]\n[判斷?] -> [0]\n[0] -> [淨化同名甲]\n[淨化同名甲] 5 -> [淨化同名乙]\n[群組甲] 群組出邊 -> [判斷?]\n[判斷?] -> [長度]\n[自訂群組] -> [子群]\n[淨化同名乙] -> [淨化同名乙]\n[長度] -> [1]"
+ ],
+ "p3 special svg": [
+  [
+   "a\"b#c&d<e>f`g\\h",
+   "[x]|y;z",
+   "<開頭",
+   "同名",
+   "  ",
+   "\"q\"|[r];",
+   "</script>",
+   "#\\"
+  ],
+  "#spacing: 40\n#direction: down\n#font: Microsoft JhengHei\n#.blue: fill=#eef4fb stroke=#3f6fb0\n#.green: fill=#eaf4ef stroke=#348a5c\n#.orange: fill=#fcf0e2 stroke=#c46e1a\n#.purple: fill=#f4f0fa stroke=#8163ad\n#.red: fill=#fbecea stroke=#c0392b\n#.done: fill=#eaf4ef stroke=#256046\n#.blueg: fill=#f5f9fe stroke=#3f6fb0\n#.bluegb: fill=#eef4fb stroke=#3f6fb0\n#.greeng: fill=#f0f7f3 stroke=#348a5c\n#.greengb: fill=#eaf4ef stroke=#348a5c\n#.orangeg: fill=#fdf6ec stroke=#c46e1a\n#.purpleg: fill=#faf7fd stroke=#8163ad\n[<blue>0]\n[<greeng>1]\n[<choice>%%c $$d :e# fa:fa-x <br> 2]\n[<orange>$x ${y} {z} (w);第二行]\n[<red>2]\n[<blue># 井]\n[<blue>同名]\n[<blue>3]\n[<blue>4]\n[1] --> [%%c $$d :e# fa:fa-x <br> 2]\n[0] 5 -> [%%c $$d :e# fa:fa-x <br> 2]\n[%%c $$d :e# fa:fa-x <br> 2] 6 -> [$x ${y} {z} (w);第二行]\n[$x ${y} {z} (w);第二行] -> [2]\n[2] 7 -> [# 井]\n[# 井] -> [同名]\n[同名] -> [3]\n[3] -> [4]",
+  "#spacing: 40\n#direction: down\n#font: Microsoft JhengHei\n#.blue: fill=#eef4fb stroke=#3f6fb0\n#.green: fill=#eaf4ef stroke=#348a5c\n#.orange: fill=#fcf0e2 stroke=#c46e1a\n#.purple: fill=#f4f0fa stroke=#8163ad\n#.red: fill=#fbecea stroke=#c0392b\n#.done: fill=#eaf4ef stroke=#256046\n#.blueg: fill=#f5f9fe stroke=#3f6fb0\n#.bluegb: fill=#eef4fb stroke=#3f6fb0\n#.greeng: fill=#f0f7f3 stroke=#348a5c\n#.greengb: fill=#eaf4ef stroke=#348a5c\n#.orangeg: fill=#fdf6ec stroke=#c46e1a\n#.purpleg: fill=#faf7fd stroke=#8163ad\n[<blue>0]\n[<greeng>1]\n[<choice>%%c $$d :e# fa:fa-x <br> 2]\n[<orange>$x ${y} {z} (w);第二行]\n[<red>2]\n[<blue># 井]\n[<blue>同名]\n[<blue>3]\n[<blue>4]\n[1] --> [%%c $$d :e# fa:fa-x <br> 2]\n[0] 5 -> [%%c $$d :e# fa:fa-x <br> 2]\n[%%c $$d :e# fa:fa-x <br> 2] 6 -> [$x ${y} {z} (w);第二行]\n[$x ${y} {z} (w);第二行] -> [2]\n[2] 7 -> [# 井]\n[# 井] -> [同名]\n[同名] -> [3]\n[3] -> [4]"
+ ],
+ "p3 vertical svg": [
+  [],
+  "#spacing: 40\n#direction: down\n#font: Microsoft JhengHei\n#.blue: fill=#eef4fb stroke=#3f6fb0\n#.green: fill=#eaf4ef stroke=#348a5c\n#.orange: fill=#fcf0e2 stroke=#c46e1a\n#.purple: fill=#f4f0fa stroke=#8163ad\n#.red: fill=#fbecea stroke=#c0392b\n#.done: fill=#eaf4ef stroke=#256046\n#.blueg: fill=#f5f9fe stroke=#3f6fb0\n#.bluegb: fill=#eef4fb stroke=#3f6fb0\n#.greeng: fill=#f0f7f3 stroke=#348a5c\n#.greengb: fill=#eaf4ef stroke=#348a5c\n#.orangeg: fill=#fdf6ec stroke=#c46e1a\n#.purpleg: fill=#faf7fd stroke=#8163ad\n[<blue>上]\n[<blue>下]\n\n[上] -> [下]",
+  "#spacing: 40\n#direction: down\n#font: Microsoft JhengHei\n#.blue: fill=#eef4fb stroke=#3f6fb0\n#.green: fill=#eaf4ef stroke=#348a5c\n#.orange: fill=#fcf0e2 stroke=#c46e1a\n#.purple: fill=#f4f0fa stroke=#8163ad\n#.red: fill=#fbecea stroke=#c0392b\n#.done: fill=#eaf4ef stroke=#256046\n#.blueg: fill=#f5f9fe stroke=#3f6fb0\n#.bluegb: fill=#eef4fb stroke=#3f6fb0\n#.greeng: fill=#f0f7f3 stroke=#348a5c\n#.greengb: fill=#eaf4ef stroke=#348a5c\n#.orangeg: fill=#fdf6ec stroke=#c46e1a\n#.purpleg: fill=#faf7fd stroke=#8163ad\n[<blue>上]\n[<blue>下]\n\n[上] -> [下]"
+ ],
+ "p3 reverse svg": [
+  [],
+  "#spacing: 40\n#direction: down\n#font: Microsoft JhengHei\n#.blue: fill=#eef4fb stroke=#3f6fb0\n#.green: fill=#eaf4ef stroke=#348a5c\n#.orange: fill=#fcf0e2 stroke=#c46e1a\n#.purple: fill=#f4f0fa stroke=#8163ad\n#.red: fill=#fbecea stroke=#c0392b\n#.done: fill=#eaf4ef stroke=#256046\n#.blueg: fill=#f5f9fe stroke=#3f6fb0\n#.bluegb: fill=#eef4fb stroke=#3f6fb0\n#.greeng: fill=#f0f7f3 stroke=#348a5c\n#.greengb: fill=#eaf4ef stroke=#348a5c\n#.orangeg: fill=#fdf6ec stroke=#c46e1a\n#.purpleg: fill=#faf7fd stroke=#8163ad\n[<blue>右]\n[<blue>左]\n\n[右] -> [左]",
+  "#spacing: 40\n#direction: down\n#font: Microsoft JhengHei\n#.blue: fill=#eef4fb stroke=#3f6fb0\n#.green: fill=#eaf4ef stroke=#348a5c\n#.orange: fill=#fcf0e2 stroke=#c46e1a\n#.purple: fill=#f4f0fa stroke=#8163ad\n#.red: fill=#fbecea stroke=#c0392b\n#.done: fill=#eaf4ef stroke=#256046\n#.blueg: fill=#f5f9fe stroke=#3f6fb0\n#.bluegb: fill=#eef4fb stroke=#3f6fb0\n#.greeng: fill=#f0f7f3 stroke=#348a5c\n#.greengb: fill=#eaf4ef stroke=#348a5c\n#.orangeg: fill=#fdf6ec stroke=#c46e1a\n#.purpleg: fill=#faf7fd stroke=#8163ad\n[<blue>右]\n[<blue>左]\n\n[右] -> [左]"
+ ],
+ "p4 rich svg": [
+  [
+   [
+    {
+     "data": {
+      "id": "g",
+      "label": "群組甲"
+     },
+     "classes": "blueG"
+    },
+    {
+     "data": {
+      "id": "h",
+      "label": "子群",
+      "parent": "g"
+     },
+     "classes": "greenG2"
+    },
+    {
+     "data": {
+      "id": "1",
+      "label": "數字識別",
+      "parent": "h"
+     },
+     "classes": "green"
+    },
+    {
+     "data": {
+      "id": "id_0",
+      "label": "服務 (甲/2)",
+      "parent": "g"
+     },
+     "classes": "orange"
+    },
+    {
+     "data": {
+      "id": "d",
+      "label": "判斷?"
+     },
+     "classes": "diamond"
+    },
+    {
+     "data": {
+      "id": "x y",
+      "label": ""
+     },
+     "classes": "clsOther blankNode"
+    },
+    {
+     "data": {
+      "id": "id_1",
+      "label": "自訂群組"
+     },
+     "classes": "clsOtherG"
+    },
+    {
+     "data": {
+      "id": "x-y",
+      "label": "淨化同名甲"
+     },
+     "classes": "red"
+    },
+    {
+     "data": {
+      "id": "x.y",
+      "label": "淨化同名乙"
+     },
+     "classes": "done"
+    },
+    {
+     "data": {
+      "id": "empty",
+      "label": ""
+     },
+     "classes": "purple blankNode"
+    },
+    {
+     "data": {
+      "id": "id_2",
+      "label": "長度"
+     },
+     "classes": "clsOther"
+    },
+    {
+     "data": {
+      "source": "1",
+      "target": "id_0",
+      "label": "呼叫"
+     }
+    },
+    {
+     "data": {
+      "source": "id_0",
+      "target": "d"
+     }
+    },
+    {
+     "data": {
+      "source": "d",
+      "target": "1",
+      "label": "退回"
+     },
+     "classes": "dashed"
+    },
+    {
+     "data": {
+      "source": "d",
+      "target": "x y"
+     }
+    },
+    {
+     "data": {
+      "source": "x y",
+      "target": "x-y"
+     }
+    },
+    {
+     "data": {
+      "source": "x-y",
+      "target": "x.y",
+      "label": "5"
+     }
+    },
+    {
+     "data": {
+      "source": "g",
+      "target": "d",
+      "label": "群組出邊"
+     }
+    },
+    {
+     "data": {
+      "source": "d",
+      "target": "id_2"
+     }
+    },
+    {
+     "data": {
+      "source": "id_1",
+      "target": "h"
+     }
+    },
+    {
+     "data": {
+      "source": "x.y",
+      "target": "x.y"
+     }
+    },
+    {
+     "data": {
+      "source": "id_2",
+      "target": "empty"
+     }
+    }
+   ],
+   "[\n  { \"selector\":\"node\", \"style\":{ \"shape\":\"round-rectangle\",\"background-color\":\"#eef4fb\",\"border-color\":\"#3f6fb0\",\"border-width\":1.8,\"label\":\"data(label)\",\"text-valign\":\"center\",\"text-halign\":\"center\",\"font-family\":\"Microsoft JhengHei, sans-serif\",\"font-size\":14,\"color\":\"#1c2b36\",\"width\":\"label\",\"height\":\"label\",\"padding\":\"10px\",\"text-wrap\":\"wrap\",\"text-max-width\":\"360px\" } },\n  { \"selector\":\"node.green\", \"style\":{ \"background-color\":\"#eaf4ef\",\"border-color\":\"#348a5c\" } },\n  { \"selector\":\"node.orange\", \"style\":{ \"background-color\":\"#fcf0e2\",\"border-color\":\"#c46e1a\" } },\n  { \"selector\":\"node.purple\", \"style\":{ \"background-color\":\"#f4f0fa\",\"border-color\":\"#8163ad\" } },\n  { \"selector\":\"node.red\", \"style\":{ \"background-color\":\"#fbecea\",\"border-color\":\"#c0392b\" } },\n  { \"selector\":\"node.done\", \"style\":{ \"background-color\":\"#eaf4ef\",\"border-color\":\"#256046\",\"color\":\"#256046\" } },\n  { \"selector\":\"node.diamond\", \"style\":{ \"shape\":\"diamond\",\"background-color\":\"#fcf0e2\",\"border-color\":\"#c46e1a\",\"padding\":\"34px\",\"text-max-width\":\"120px\" } },\n  { \"selector\":\"node.blankNode\", \"style\":{ \"width\":40,\"height\":24 } },\n  { \"selector\":\":parent\", \"style\":{ \"text-valign\":\"top\",\"text-halign\":\"center\",\"font-family\":\"Microsoft JhengHei, sans-serif\",\"font-weight\":\"bold\",\"padding\":\"16px\",\"background-opacity\":0.35,\"border-width\":2,\"z-compound-depth\":\"bottom\" } },\n  { \"selector\":\"node.blueG\", \"style\":{ \"background-color\":\"#f5f9fe\",\"border-color\":\"#3f6fb0\",\"color\":\"#3f6fb0\" } },\n  { \"selector\":\"node.blueG2\", \"style\":{ \"background-color\":\"#eef4fb\",\"border-color\":\"#3f6fb0\",\"color\":\"#3f6fb0\" } },\n  { \"selector\":\"node.greenG\", \"style\":{ \"background-color\":\"#f0f7f3\",\"border-color\":\"#348a5c\",\"color\":\"#348a5c\" } },\n  { \"selector\":\"node.greenG2\", \"style\":{ \"background-color\":\"#eaf4ef\",\"border-color\":\"#348a5c\",\"color\":\"#348a5c\" } },\n  { \"selector\":\"node.orangeG\", \"style\":{ \"background-color\":\"#fdf6ec\",\"border-color\":\"#c46e1a\",\"color\":\"#c46e1a\" } },\n  { \"selector\":\"node.purpleG\", \"style\":{ \"background-color\":\"#faf7fd\",\"border-color\":\"#8163ad\",\"color\":\"#8163ad\" } },\n  { \"selector\":\"edge\", \"style\":{ \"width\":2.2,\"line-color\":\"#44505a\",\"target-arrow-color\":\"#44505a\",\"target-arrow-shape\":\"triangle\",\"curve-style\":\"bezier\",\"label\":\"data(label)\",\"font-family\":\"Microsoft JhengHei, sans-serif\",\"font-size\":12.5,\"color\":\"#4a5560\",\"text-background-opacity\":0,\"text-outline-color\":\"#ffffff\",\"text-outline-width\":3,\"text-margin-y\":-2,\"text-wrap\":\"wrap\" } },\n  { \"selector\":\"edge.dashed\", \"style\":{ \"line-style\":\"dashed\" } }\n]",
+   "LR",
+   "svg"
+  ],
+  "svg"
+ ],
+ "p4 special svg": [
+  [
+   [
+    {
+     "data": {
+      "id": "a",
+      "label": "a\"b#c&d<e>f`g\\h"
+     },
+     "classes": "blue"
+    },
+    {
+     "data": {
+      "id": "G",
+      "label": "[x]|y;z"
+     },
+     "classes": "greenG"
+    },
+    {
+     "data": {
+      "id": "b",
+      "label": "%%c $$d :e# fa:fa-x <br>\n2",
+      "parent": "G"
+     },
+     "classes": "diamond"
+    },
+    {
+     "data": {
+      "id": "c",
+      "label": "$x ${y} {z} (w)\n第二行"
+     },
+     "classes": "orange"
+    },
+    {
+     "data": {
+      "id": "e",
+      "label": "<開頭"
+     },
+     "classes": "red"
+    },
+    {
+     "data": {
+      "id": "f",
+      "label": "# 井"
+     },
+     "classes": "blue"
+    },
+    {
+     "data": {
+      "id": "same1",
+      "label": "同名"
+     },
+     "classes": "blue"
+    },
+    {
+     "data": {
+      "id": "same2",
+      "label": "同名"
+     },
+     "classes": "blue"
+    },
+    {
+     "data": {
+      "id": "blank",
+      "label": "  "
+     },
+     "classes": "blue blankNode"
+    },
+    {
+     "data": {
+      "source": "a",
+      "target": "b",
+      "label": "\"q\"|[r];"
+     }
+    },
+    {
+     "data": {
+      "source": "b",
+      "target": "c",
+      "label": "</script>"
+     }
+    },
+    {
+     "data": {
+      "source": "c",
+      "target": "e"
+     }
+    },
+    {
+     "data": {
+      "source": "e",
+      "target": "f",
+      "label": "#\\"
+     }
+    },
+    {
+     "data": {
+      "source": "f",
+      "target": "same1"
+     }
+    },
+    {
+     "data": {
+      "source": "same1",
+      "target": "same2"
+     }
+    },
+    {
+     "data": {
+      "source": "same2",
+      "target": "blank"
+     }
+    }
+   ],
+   "[\n  { \"selector\":\"node\", \"style\":{ \"shape\":\"round-rectangle\",\"background-color\":\"#eef4fb\",\"border-color\":\"#3f6fb0\",\"border-width\":1.8,\"label\":\"data(label)\",\"text-valign\":\"center\",\"text-halign\":\"center\",\"font-family\":\"Microsoft JhengHei, sans-serif\",\"font-size\":14,\"color\":\"#1c2b36\",\"width\":\"label\",\"height\":\"label\",\"padding\":\"10px\",\"text-wrap\":\"wrap\",\"text-max-width\":\"360px\" } },\n  { \"selector\":\"node.green\", \"style\":{ \"background-color\":\"#eaf4ef\",\"border-color\":\"#348a5c\" } },\n  { \"selector\":\"node.orange\", \"style\":{ \"background-color\":\"#fcf0e2\",\"border-color\":\"#c46e1a\" } },\n  { \"selector\":\"node.purple\", \"style\":{ \"background-color\":\"#f4f0fa\",\"border-color\":\"#8163ad\" } },\n  { \"selector\":\"node.red\", \"style\":{ \"background-color\":\"#fbecea\",\"border-color\":\"#c0392b\" } },\n  { \"selector\":\"node.done\", \"style\":{ \"background-color\":\"#eaf4ef\",\"border-color\":\"#256046\",\"color\":\"#256046\" } },\n  { \"selector\":\"node.diamond\", \"style\":{ \"shape\":\"diamond\",\"background-color\":\"#fcf0e2\",\"border-color\":\"#c46e1a\",\"padding\":\"34px\",\"text-max-width\":\"120px\" } },\n  { \"selector\":\"node.blankNode\", \"style\":{ \"width\":40,\"height\":24 } },\n  { \"selector\":\":parent\", \"style\":{ \"text-valign\":\"top\",\"text-halign\":\"center\",\"font-family\":\"Microsoft JhengHei, sans-serif\",\"font-weight\":\"bold\",\"padding\":\"16px\",\"background-opacity\":0.35,\"border-width\":2,\"z-compound-depth\":\"bottom\" } },\n  { \"selector\":\"node.blueG\", \"style\":{ \"background-color\":\"#f5f9fe\",\"border-color\":\"#3f6fb0\",\"color\":\"#3f6fb0\" } },\n  { \"selector\":\"node.blueG2\", \"style\":{ \"background-color\":\"#eef4fb\",\"border-color\":\"#3f6fb0\",\"color\":\"#3f6fb0\" } },\n  { \"selector\":\"node.greenG\", \"style\":{ \"background-color\":\"#f0f7f3\",\"border-color\":\"#348a5c\",\"color\":\"#348a5c\" } },\n  { \"selector\":\"node.greenG2\", \"style\":{ \"background-color\":\"#eaf4ef\",\"border-color\":\"#348a5c\",\"color\":\"#348a5c\" } },\n  { \"selector\":\"node.orangeG\", \"style\":{ \"background-color\":\"#fdf6ec\",\"border-color\":\"#c46e1a\",\"color\":\"#c46e1a\" } },\n  { \"selector\":\"node.purpleG\", \"style\":{ \"background-color\":\"#faf7fd\",\"border-color\":\"#8163ad\",\"color\":\"#8163ad\" } },\n  { \"selector\":\"edge\", \"style\":{ \"width\":2.2,\"line-color\":\"#44505a\",\"target-arrow-color\":\"#44505a\",\"target-arrow-shape\":\"triangle\",\"curve-style\":\"bezier\",\"label\":\"data(label)\",\"font-family\":\"Microsoft JhengHei, sans-serif\",\"font-size\":12.5,\"color\":\"#4a5560\",\"text-background-opacity\":0,\"text-outline-color\":\"#ffffff\",\"text-outline-width\":3,\"text-margin-y\":-2,\"text-wrap\":\"wrap\" } },\n  { \"selector\":\"edge.dashed\", \"style\":{ \"line-style\":\"dashed\" } }\n]",
+   "TB",
+   "svg"
+  ],
+  "svg"
+ ],
+ "p4 vertical svg": [
+  [
+   [
+    {
+     "data": {
+      "id": "p",
+      "label": "上"
+     },
+     "classes": "blue"
+    },
+    {
+     "data": {
+      "id": "q",
+      "label": "下"
+     },
+     "classes": "blue"
+    },
+    {
+     "data": {
+      "source": "p",
+      "target": "q"
+     }
+    }
+   ],
+   "[\n  { \"selector\":\"node\", \"style\":{ \"shape\":\"round-rectangle\",\"background-color\":\"#eef4fb\",\"border-color\":\"#3f6fb0\",\"border-width\":1.8,\"label\":\"data(label)\",\"text-valign\":\"center\",\"text-halign\":\"center\",\"font-family\":\"Microsoft JhengHei, sans-serif\",\"font-size\":14,\"color\":\"#1c2b36\",\"width\":\"label\",\"height\":\"label\",\"padding\":\"10px\",\"text-wrap\":\"wrap\",\"text-max-width\":\"360px\" } },\n  { \"selector\":\"node.green\", \"style\":{ \"background-color\":\"#eaf4ef\",\"border-color\":\"#348a5c\" } },\n  { \"selector\":\"node.orange\", \"style\":{ \"background-color\":\"#fcf0e2\",\"border-color\":\"#c46e1a\" } },\n  { \"selector\":\"node.purple\", \"style\":{ \"background-color\":\"#f4f0fa\",\"border-color\":\"#8163ad\" } },\n  { \"selector\":\"node.red\", \"style\":{ \"background-color\":\"#fbecea\",\"border-color\":\"#c0392b\" } },\n  { \"selector\":\"node.done\", \"style\":{ \"background-color\":\"#eaf4ef\",\"border-color\":\"#256046\",\"color\":\"#256046\" } },\n  { \"selector\":\"node.diamond\", \"style\":{ \"shape\":\"diamond\",\"background-color\":\"#fcf0e2\",\"border-color\":\"#c46e1a\",\"padding\":\"34px\",\"text-max-width\":\"120px\" } },\n  { \"selector\":\"node.blankNode\", \"style\":{ \"width\":40,\"height\":24 } },\n  { \"selector\":\":parent\", \"style\":{ \"text-valign\":\"top\",\"text-halign\":\"center\",\"font-family\":\"Microsoft JhengHei, sans-serif\",\"font-weight\":\"bold\",\"padding\":\"16px\",\"background-opacity\":0.35,\"border-width\":2,\"z-compound-depth\":\"bottom\" } },\n  { \"selector\":\"node.blueG\", \"style\":{ \"background-color\":\"#f5f9fe\",\"border-color\":\"#3f6fb0\",\"color\":\"#3f6fb0\" } },\n  { \"selector\":\"node.blueG2\", \"style\":{ \"background-color\":\"#eef4fb\",\"border-color\":\"#3f6fb0\",\"color\":\"#3f6fb0\" } },\n  { \"selector\":\"node.greenG\", \"style\":{ \"background-color\":\"#f0f7f3\",\"border-color\":\"#348a5c\",\"color\":\"#348a5c\" } },\n  { \"selector\":\"node.greenG2\", \"style\":{ \"background-color\":\"#eaf4ef\",\"border-color\":\"#348a5c\",\"color\":\"#348a5c\" } },\n  { \"selector\":\"node.orangeG\", \"style\":{ \"background-color\":\"#fdf6ec\",\"border-color\":\"#c46e1a\",\"color\":\"#c46e1a\" } },\n  { \"selector\":\"node.purpleG\", \"style\":{ \"background-color\":\"#faf7fd\",\"border-color\":\"#8163ad\",\"color\":\"#8163ad\" } },\n  { \"selector\":\"edge\", \"style\":{ \"width\":2.2,\"line-color\":\"#44505a\",\"target-arrow-color\":\"#44505a\",\"target-arrow-shape\":\"triangle\",\"curve-style\":\"bezier\",\"label\":\"data(label)\",\"font-family\":\"Microsoft JhengHei, sans-serif\",\"font-size\":12.5,\"color\":\"#4a5560\",\"text-background-opacity\":0,\"text-outline-color\":\"#ffffff\",\"text-outline-width\":3,\"text-margin-y\":-2,\"text-wrap\":\"wrap\" } },\n  { \"selector\":\"edge.dashed\", \"style\":{ \"line-style\":\"dashed\" } }\n]",
+   "BT",
+   "svg"
+  ],
+  "svg"
+ ],
+ "p4 reverse svg": [
+  [
+   [
+    {
+     "data": {
+      "id": "p",
+      "label": "右"
+     },
+     "classes": "blue"
+    },
+    {
+     "data": {
+      "id": "q",
+      "label": "左"
+     },
+     "classes": "blue"
+    },
+    {
+     "data": {
+      "source": "p",
+      "target": "q"
+     }
+    }
+   ],
+   "[\n  { \"selector\":\"node\", \"style\":{ \"shape\":\"round-rectangle\",\"background-color\":\"#eef4fb\",\"border-color\":\"#3f6fb0\",\"border-width\":1.8,\"label\":\"data(label)\",\"text-valign\":\"center\",\"text-halign\":\"center\",\"font-family\":\"Microsoft JhengHei, sans-serif\",\"font-size\":14,\"color\":\"#1c2b36\",\"width\":\"label\",\"height\":\"label\",\"padding\":\"10px\",\"text-wrap\":\"wrap\",\"text-max-width\":\"360px\" } },\n  { \"selector\":\"node.green\", \"style\":{ \"background-color\":\"#eaf4ef\",\"border-color\":\"#348a5c\" } },\n  { \"selector\":\"node.orange\", \"style\":{ \"background-color\":\"#fcf0e2\",\"border-color\":\"#c46e1a\" } },\n  { \"selector\":\"node.purple\", \"style\":{ \"background-color\":\"#f4f0fa\",\"border-color\":\"#8163ad\" } },\n  { \"selector\":\"node.red\", \"style\":{ \"background-color\":\"#fbecea\",\"border-color\":\"#c0392b\" } },\n  { \"selector\":\"node.done\", \"style\":{ \"background-color\":\"#eaf4ef\",\"border-color\":\"#256046\",\"color\":\"#256046\" } },\n  { \"selector\":\"node.diamond\", \"style\":{ \"shape\":\"diamond\",\"background-color\":\"#fcf0e2\",\"border-color\":\"#c46e1a\",\"padding\":\"34px\",\"text-max-width\":\"120px\" } },\n  { \"selector\":\"node.blankNode\", \"style\":{ \"width\":40,\"height\":24 } },\n  { \"selector\":\":parent\", \"style\":{ \"text-valign\":\"top\",\"text-halign\":\"center\",\"font-family\":\"Microsoft JhengHei, sans-serif\",\"font-weight\":\"bold\",\"padding\":\"16px\",\"background-opacity\":0.35,\"border-width\":2,\"z-compound-depth\":\"bottom\" } },\n  { \"selector\":\"node.blueG\", \"style\":{ \"background-color\":\"#f5f9fe\",\"border-color\":\"#3f6fb0\",\"color\":\"#3f6fb0\" } },\n  { \"selector\":\"node.blueG2\", \"style\":{ \"background-color\":\"#eef4fb\",\"border-color\":\"#3f6fb0\",\"color\":\"#3f6fb0\" } },\n  { \"selector\":\"node.greenG\", \"style\":{ \"background-color\":\"#f0f7f3\",\"border-color\":\"#348a5c\",\"color\":\"#348a5c\" } },\n  { \"selector\":\"node.greenG2\", \"style\":{ \"background-color\":\"#eaf4ef\",\"border-color\":\"#348a5c\",\"color\":\"#348a5c\" } },\n  { \"selector\":\"node.orangeG\", \"style\":{ \"background-color\":\"#fdf6ec\",\"border-color\":\"#c46e1a\",\"color\":\"#c46e1a\" } },\n  { \"selector\":\"node.purpleG\", \"style\":{ \"background-color\":\"#faf7fd\",\"border-color\":\"#8163ad\",\"color\":\"#8163ad\" } },\n  { \"selector\":\"edge\", \"style\":{ \"width\":2.2,\"line-color\":\"#44505a\",\"target-arrow-color\":\"#44505a\",\"target-arrow-shape\":\"triangle\",\"curve-style\":\"bezier\",\"label\":\"data(label)\",\"font-family\":\"Microsoft JhengHei, sans-serif\",\"font-size\":12.5,\"color\":\"#4a5560\",\"text-background-opacity\":0,\"text-outline-color\":\"#ffffff\",\"text-outline-width\":3,\"text-margin-y\":-2,\"text-wrap\":\"wrap\" } },\n  { \"selector\":\"edge.dashed\", \"style\":{ \"line-style\":\"dashed\" } }\n]",
+   "RL",
+   "svg"
+  ],
+  "svg"
+ ],
+ "p5 rich svg": [
+  {
+   "fs": {
+    "index": "direction: right\n\nn_g: \"群組甲\" {\n  direction: right\n  style.fill: \"#f5f9fe\"\n  style.stroke: \"#3f6fb0\"\n  style.font-color: \"#3f6fb0\"\n  style.bold: true\n  n_h: \"子群\" {\n    direction: right\n    style.fill: \"#eaf4ef\"\n    style.stroke: \"#348a5c\"\n    style.font-color: \"#348a5c\"\n    style.bold: true\n    n_1: \"數字識別\" {\n      style.fill: \"#eaf4ef\"\n      style.stroke: \"#348a5c\"\n    }\n  }\n  n_constructor: \"服務 (甲/2)\" {\n    style.fill: \"#fcf0e2\"\n    style.stroke: \"#c46e1a\"\n  }\n}\n\nn_d: \"判斷?\" {\n  style.fill: \"#fcf0e2\"\n  style.stroke: \"#c46e1a\"\n  shape: diamond\n}\n\nn_x_y: \"\" {\n  style.fill: \"#eef4fb\"\n  style.stroke: \"#3f6fb0\"\n}\n\nn_toString: \"自訂群組\" {\n  style.fill: \"#eef4fb\"\n  style.stroke: \"#3f6fb0\"\n  style.font-color: \"#1c2b36\"\n  style.bold: true\n}\n\nn_x_y_2: \"淨化同名甲\" {\n  style.fill: \"#fbecea\"\n  style.stroke: \"#c0392b\"\n}\n\nn_x_y_3: \"淨化同名乙\" {\n  style.fill: \"#eaf4ef\"\n  style.stroke: \"#256046\"\n  style.font-color: \"#256046\"\n}\n\nn_empty: \"\" {\n  style.fill: \"#f4f0fa\"\n  style.stroke: \"#8163ad\"\n}\n\nn_length: \"長度\" {\n  style.fill: \"#eef4fb\"\n  style.stroke: \"#3f6fb0\"\n}\n\nn_g.n_h.n_1 -> n_g.n_constructor: \"呼叫\"\n\nn_g.n_constructor -> n_d\n\nn_d -> n_g.n_h.n_1: \"退回\" { style.stroke-dash: 4 }\n\nn_d -> n_x_y\n\nn_x_y -> n_x_y_2\n\nn_x_y_2 -> n_x_y_3: \"5\"\n\nn_g -> n_d: \"群組出邊\"\n\nn_d -> n_length\n\nn_toString -> n_g.n_h\n\nn_x_y_3 -> n_x_y_3\n\nn_length -> n_empty"
+   },
+   "options": {
+    "layout": "dagre",
+    "pad": 40,
+    "themeID": 0
+   }
+  }
+ ],
+ "p5 special svg": [
+  {
+   "fs": {
+    "index": "direction: down\n\nn_a: \"a\\\"b#c&d<e>f`g\\\\h\" {\n  style.fill: \"#eef4fb\"\n  style.stroke: \"#3f6fb0\"\n}\n\nn_G: \"[x]|y;z\" {\n  direction: down\n  style.fill: \"#f0f7f3\"\n  style.stroke: \"#348a5c\"\n  style.font-color: \"#348a5c\"\n  style.bold: true\n  n_b: \"%%c \\$\\$d :e# fa:fa-x <br>\\n2\" {\n    style.fill: \"#fcf0e2\"\n    style.stroke: \"#c46e1a\"\n    shape: diamond\n  }\n}\n\nn_c: \"\\$x \\${y} {z} (w)\\n第二行\" {\n  style.fill: \"#fcf0e2\"\n  style.stroke: \"#c46e1a\"\n}\n\nn_e: \"<開頭\" {\n  style.fill: \"#fbecea\"\n  style.stroke: \"#c0392b\"\n}\n\nn_f: \"# 井\" {\n  style.fill: \"#eef4fb\"\n  style.stroke: \"#3f6fb0\"\n}\n\nn_same1: \"同名\" {\n  style.fill: \"#eef4fb\"\n  style.stroke: \"#3f6fb0\"\n}\n\nn_same2: \"同名\" {\n  style.fill: \"#eef4fb\"\n  style.stroke: \"#3f6fb0\"\n}\n\nn_blank: \"  \" {\n  style.fill: \"#eef4fb\"\n  style.stroke: \"#3f6fb0\"\n}\n\nn_a -> n_G.n_b: \"\\\"q\\\"|[r];\"\n\nn_G.n_b -> n_c: \"</script>\"\n\nn_c -> n_e\n\nn_e -> n_f: \"#\\\\\"\n\nn_f -> n_same1\n\nn_same1 -> n_same2\n\nn_same2 -> n_blank"
+   },
+   "options": {
+    "layout": "dagre",
+    "pad": 40,
+    "themeID": 0
+   }
+  }
+ ],
+ "p5 vertical svg": [
+  {
+   "fs": {
+    "index": "direction: up\n\nn_p: \"上\" {\n  style.fill: \"#eef4fb\"\n  style.stroke: \"#3f6fb0\"\n}\n\nn_q: \"下\" {\n  style.fill: \"#eef4fb\"\n  style.stroke: \"#3f6fb0\"\n}\n\nn_p -> n_q"
+   },
+   "options": {
+    "layout": "dagre",
+    "pad": 40,
+    "themeID": 0
+   }
+  }
+ ],
+ "p5 reverse svg": [
+  {
+   "fs": {
+    "index": "direction: left\n\nn_p: \"右\" {\n  style.fill: \"#eef4fb\"\n  style.stroke: \"#3f6fb0\"\n}\n\nn_q: \"左\" {\n  style.fill: \"#eef4fb\"\n  style.stroke: \"#3f6fb0\"\n}\n\nn_p -> n_q"
+   },
+   "options": {
+    "layout": "dagre",
+    "pad": 40,
+    "themeID": 0
+   }
+  }
+ ],
+ "p6 rich png": [
+  [
+   {
+    "nodes": [
+     {
+      "id": "1",
+      "combo": "h",
+      "type": "rect",
+      "style": {
+       "size": [
+        96,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eaf4ef",
+       "stroke": "#348a5c",
+       "labelText": "數字識別",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "id_0",
+      "combo": "g",
+      "type": "rect",
+      "style": {
+       "size": [
+        123,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#fcf0e2",
+       "stroke": "#c46e1a",
+       "labelText": "服務 (甲/2)",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "d",
+      "type": "diamond",
+      "style": {
+       "size": [
+        134,
+        96
+       ],
+       "radius": 0,
+       "lineWidth": 1.8,
+       "fill": "#fcf0e2",
+       "stroke": "#c46e1a",
+       "labelText": "判斷?",
+       "labelPlacement": "center",
+       "labelFill": "#23303a",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "x y",
+      "type": "rect",
+      "style": {
+       "size": [
+        34,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "x-y",
+      "type": "rect",
+      "style": {
+       "size": [
+        112,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#fbecea",
+       "stroke": "#c0392b",
+       "labelText": "淨化同名甲",
+       "labelPlacement": "center",
+       "labelFill": "#23303a",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "x.y",
+      "type": "rect",
+      "style": {
+       "size": [
+        112,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eaf4ef",
+       "stroke": "#256046",
+       "labelText": "淨化同名乙",
+       "labelPlacement": "center",
+       "labelFill": "#256046",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "empty",
+      "type": "rect",
+      "style": {
+       "size": [
+        34,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#f4f0fa",
+       "stroke": "#8163ad",
+       "labelText": "",
+       "labelPlacement": "center",
+       "labelFill": "#23303a",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "id_2",
+      "type": "rect",
+      "style": {
+       "size": [
+        65,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "長度",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     }
+    ],
+    "combos": [
+     {
+      "id": "g",
+      "type": "rect",
+      "style": {
+       "zIndex": -10,
+       "labelText": "群組甲",
+       "labelPlacement": "top",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 15,
+       "labelFontWeight": 700,
+       "labelFill": "#3f6fb0",
+       "fill": "#f5f9fe",
+       "fillOpacity": 0.3,
+       "stroke": "#3f6fb0",
+       "lineWidth": 2
+      }
+     },
+     {
+      "id": "h",
+      "combo": "g",
+      "type": "rect",
+      "style": {
+       "zIndex": -10,
+       "labelText": "子群",
+       "labelPlacement": "top",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 15,
+       "labelFontWeight": 700,
+       "labelFill": "#348a5c",
+       "fill": "#eaf4ef",
+       "fillOpacity": 0.3,
+       "stroke": "#348a5c",
+       "lineWidth": 2
+      }
+     },
+     {
+      "id": "id_1",
+      "type": "rect",
+      "style": {
+       "zIndex": -10,
+       "labelText": "自訂群組",
+       "labelPlacement": "top",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 15,
+       "labelFontWeight": 700,
+       "labelFill": "#1c2b36",
+       "fill": "#eef4fb",
+       "fillOpacity": 0.3,
+       "stroke": "#3f6fb0",
+       "lineWidth": 2
+      }
+     }
+    ],
+    "edges": [
+     {
+      "id": "e1",
+      "source": "1",
+      "target": "id_0",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "呼叫",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e2",
+      "source": "id_0",
+      "target": "d",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e3",
+      "source": "d",
+      "target": "1",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#c46e1a",
+       "lineDash": [
+        7,
+        5
+       ],
+       "labelText": "退回",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e4",
+      "source": "d",
+      "target": "x y",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e5",
+      "source": "x y",
+      "target": "x-y",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e6",
+      "source": "x-y",
+      "target": "x.y",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "5",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e7",
+      "source": "1",
+      "target": "d",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "群組出邊",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e8",
+      "source": "d",
+      "target": "id_2",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e9",
+      "source": "id_1",
+      "target": "1",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e10",
+      "source": "x.y",
+      "target": "x.y",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e11",
+      "source": "id_2",
+      "target": "empty",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     }
+    ]
+   },
+   "LR",
+   28,
+   60,
+   2200,
+   "'Microsoft JhengHei', sans-serif",
+   -10,
+   100
+  ]
+ ],
+ "p6 rich svg": [
+  [
+   {
+    "nodes": [
+     {
+      "id": "1",
+      "combo": "h",
+      "type": "rect",
+      "style": {
+       "size": [
+        96,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eaf4ef",
+       "stroke": "#348a5c",
+       "labelText": "數字識別",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "id_0",
+      "combo": "g",
+      "type": "rect",
+      "style": {
+       "size": [
+        123,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#fcf0e2",
+       "stroke": "#c46e1a",
+       "labelText": "服務 (甲/2)",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "d",
+      "type": "diamond",
+      "style": {
+       "size": [
+        134,
+        96
+       ],
+       "radius": 0,
+       "lineWidth": 1.8,
+       "fill": "#fcf0e2",
+       "stroke": "#c46e1a",
+       "labelText": "判斷?",
+       "labelPlacement": "center",
+       "labelFill": "#23303a",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "x y",
+      "type": "rect",
+      "style": {
+       "size": [
+        34,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "x-y",
+      "type": "rect",
+      "style": {
+       "size": [
+        112,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#fbecea",
+       "stroke": "#c0392b",
+       "labelText": "淨化同名甲",
+       "labelPlacement": "center",
+       "labelFill": "#23303a",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "x.y",
+      "type": "rect",
+      "style": {
+       "size": [
+        112,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eaf4ef",
+       "stroke": "#256046",
+       "labelText": "淨化同名乙",
+       "labelPlacement": "center",
+       "labelFill": "#256046",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "empty",
+      "type": "rect",
+      "style": {
+       "size": [
+        34,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#f4f0fa",
+       "stroke": "#8163ad",
+       "labelText": "",
+       "labelPlacement": "center",
+       "labelFill": "#23303a",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "id_2",
+      "type": "rect",
+      "style": {
+       "size": [
+        65,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "長度",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     }
+    ],
+    "combos": [
+     {
+      "id": "g",
+      "type": "rect",
+      "style": {
+       "zIndex": -10,
+       "labelText": "群組甲",
+       "labelPlacement": "top",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 15,
+       "labelFontWeight": 700,
+       "labelFill": "#3f6fb0",
+       "fill": "#f5f9fe",
+       "fillOpacity": 0.3,
+       "stroke": "#3f6fb0",
+       "lineWidth": 2
+      }
+     },
+     {
+      "id": "h",
+      "combo": "g",
+      "type": "rect",
+      "style": {
+       "zIndex": -10,
+       "labelText": "子群",
+       "labelPlacement": "top",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 15,
+       "labelFontWeight": 700,
+       "labelFill": "#348a5c",
+       "fill": "#eaf4ef",
+       "fillOpacity": 0.3,
+       "stroke": "#348a5c",
+       "lineWidth": 2
+      }
+     },
+     {
+      "id": "id_1",
+      "type": "rect",
+      "style": {
+       "zIndex": -10,
+       "labelText": "自訂群組",
+       "labelPlacement": "top",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 15,
+       "labelFontWeight": 700,
+       "labelFill": "#1c2b36",
+       "fill": "#eef4fb",
+       "fillOpacity": 0.3,
+       "stroke": "#3f6fb0",
+       "lineWidth": 2
+      }
+     }
+    ],
+    "edges": [
+     {
+      "id": "e1",
+      "source": "1",
+      "target": "id_0",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "呼叫",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e2",
+      "source": "id_0",
+      "target": "d",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e3",
+      "source": "d",
+      "target": "1",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#c46e1a",
+       "lineDash": [
+        7,
+        5
+       ],
+       "labelText": "退回",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e4",
+      "source": "d",
+      "target": "x y",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e5",
+      "source": "x y",
+      "target": "x-y",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e6",
+      "source": "x-y",
+      "target": "x.y",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "5",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e7",
+      "source": "1",
+      "target": "d",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "群組出邊",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e8",
+      "source": "d",
+      "target": "id_2",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e9",
+      "source": "id_1",
+      "target": "1",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e10",
+      "source": "x.y",
+      "target": "x.y",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e11",
+      "source": "id_2",
+      "target": "empty",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     }
+    ]
+   },
+   "LR",
+   28,
+   60,
+   2200,
+   "'Microsoft JhengHei', sans-serif",
+   -10,
+   100
+  ]
+ ],
+ "p6 special png": [
+  [
+   {
+    "nodes": [
+     {
+      "id": "a",
+      "type": "rect",
+      "style": {
+       "size": [
+        162,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "a\"b#c&d<e>f`g\\h",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "b",
+      "combo": "G",
+      "type": "diamond",
+      "style": {
+       "size": [
+        298,
+        122
+       ],
+       "radius": 0,
+       "lineWidth": 1.8,
+       "fill": "#fcf0e2",
+       "stroke": "#c46e1a",
+       "labelText": "%%c $$d :e# fa:fa-x <br>\n2",
+       "labelPlacement": "center",
+       "labelFill": "#23303a",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "c",
+      "type": "rect",
+      "style": {
+       "size": [
+        162,
+        72
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#fcf0e2",
+       "stroke": "#c46e1a",
+       "labelText": "$x ${y} {z} (w)\n第二行",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "e",
+      "type": "rect",
+      "style": {
+       "size": [
+        74,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#fbecea",
+       "stroke": "#c0392b",
+       "labelText": "<開頭",
+       "labelPlacement": "center",
+       "labelFill": "#23303a",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "f",
+      "type": "rect",
+      "style": {
+       "size": [
+        67,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "# 井",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "same1",
+      "type": "rect",
+      "style": {
+       "size": [
+        65,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "同名",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "same2",
+      "type": "rect",
+      "style": {
+       "size": [
+        65,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "同名",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "blank",
+      "type": "rect",
+      "style": {
+       "size": [
+        51,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "  ",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     }
+    ],
+    "combos": [
+     {
+      "id": "G",
+      "type": "rect",
+      "style": {
+       "zIndex": -10,
+       "labelText": "[x]|y;z",
+       "labelPlacement": "top",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 15,
+       "labelFontWeight": 700,
+       "labelFill": "#348a5c",
+       "fill": "#f0f7f3",
+       "fillOpacity": 0.3,
+       "stroke": "#348a5c",
+       "lineWidth": 2
+      }
+     }
+    ],
+    "edges": [
+     {
+      "id": "e1",
+      "source": "a",
+      "target": "b",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "\"q\"|[r];",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e2",
+      "source": "b",
+      "target": "c",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "</script>",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e3",
+      "source": "c",
+      "target": "e",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e4",
+      "source": "e",
+      "target": "f",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "#\\",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e5",
+      "source": "f",
+      "target": "same1",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e6",
+      "source": "same1",
+      "target": "same2",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e7",
+      "source": "same2",
+      "target": "blank",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     }
+    ]
+   },
+   "TB",
+   28,
+   60,
+   2200,
+   "'Microsoft JhengHei', sans-serif",
+   -10,
+   100
+  ]
+ ],
+ "p6 special svg": [
+  [
+   {
+    "nodes": [
+     {
+      "id": "a",
+      "type": "rect",
+      "style": {
+       "size": [
+        162,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "a\"b#c&d<e>f`g\\h",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "b",
+      "combo": "G",
+      "type": "diamond",
+      "style": {
+       "size": [
+        298,
+        122
+       ],
+       "radius": 0,
+       "lineWidth": 1.8,
+       "fill": "#fcf0e2",
+       "stroke": "#c46e1a",
+       "labelText": "%%c $$d :e# fa:fa-x <br>\n2",
+       "labelPlacement": "center",
+       "labelFill": "#23303a",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "c",
+      "type": "rect",
+      "style": {
+       "size": [
+        162,
+        72
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#fcf0e2",
+       "stroke": "#c46e1a",
+       "labelText": "$x ${y} {z} (w)\n第二行",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "e",
+      "type": "rect",
+      "style": {
+       "size": [
+        74,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#fbecea",
+       "stroke": "#c0392b",
+       "labelText": "<開頭",
+       "labelPlacement": "center",
+       "labelFill": "#23303a",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "f",
+      "type": "rect",
+      "style": {
+       "size": [
+        67,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "# 井",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "same1",
+      "type": "rect",
+      "style": {
+       "size": [
+        65,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "同名",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "same2",
+      "type": "rect",
+      "style": {
+       "size": [
+        65,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "同名",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "blank",
+      "type": "rect",
+      "style": {
+       "size": [
+        51,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "  ",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     }
+    ],
+    "combos": [
+     {
+      "id": "G",
+      "type": "rect",
+      "style": {
+       "zIndex": -10,
+       "labelText": "[x]y;z",
+       "labelPlacement": "top",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 15,
+       "labelFontWeight": 700,
+       "labelFill": "#348a5c",
+       "fill": "#f0f7f3",
+       "fillOpacity": 0.3,
+       "stroke": "#348a5c",
+       "lineWidth": 2
+      }
+     }
+    ],
+    "edges": [
+     {
+      "id": "e1",
+      "source": "a",
+      "target": "b",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "\"q\"[r];",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e2",
+      "source": "b",
+      "target": "c",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "</script>",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e3",
+      "source": "c",
+      "target": "e",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e4",
+      "source": "e",
+      "target": "f",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "#\\",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e5",
+      "source": "f",
+      "target": "same1",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e6",
+      "source": "same1",
+      "target": "same2",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     },
+     {
+      "id": "e7",
+      "source": "same2",
+      "target": "blank",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     }
+    ]
+   },
+   "TB",
+   28,
+   60,
+   2200,
+   "'Microsoft JhengHei', sans-serif",
+   -10,
+   100
+  ]
+ ],
+ "p6 vertical png": [
+  [
+   {
+    "nodes": [
+     {
+      "id": "p",
+      "type": "rect",
+      "style": {
+       "size": [
+        50,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "上",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "q",
+      "type": "rect",
+      "style": {
+       "size": [
+        50,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "下",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     }
+    ],
+    "combos": [],
+    "edges": [
+     {
+      "id": "e1",
+      "source": "p",
+      "target": "q",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     }
+    ]
+   },
+   "BT",
+   28,
+   60,
+   2200,
+   "'Microsoft JhengHei', sans-serif",
+   -10,
+   100
+  ]
+ ],
+ "p6 vertical svg": [
+  [
+   {
+    "nodes": [
+     {
+      "id": "p",
+      "type": "rect",
+      "style": {
+       "size": [
+        50,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "上",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "q",
+      "type": "rect",
+      "style": {
+       "size": [
+        50,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "下",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     }
+    ],
+    "combos": [],
+    "edges": [
+     {
+      "id": "e1",
+      "source": "p",
+      "target": "q",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     }
+    ]
+   },
+   "BT",
+   28,
+   60,
+   2200,
+   "'Microsoft JhengHei', sans-serif",
+   -10,
+   100
+  ]
+ ],
+ "p6 reverse png": [
+  [
+   {
+    "nodes": [
+     {
+      "id": "p",
+      "type": "rect",
+      "style": {
+       "size": [
+        50,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "右",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "q",
+      "type": "rect",
+      "style": {
+       "size": [
+        50,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "左",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     }
+    ],
+    "combos": [],
+    "edges": [
+     {
+      "id": "e1",
+      "source": "p",
+      "target": "q",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     }
+    ]
+   },
+   "RL",
+   28,
+   60,
+   2200,
+   "'Microsoft JhengHei', sans-serif",
+   -10,
+   100
+  ]
+ ],
+ "p6 reverse svg": [
+  [
+   {
+    "nodes": [
+     {
+      "id": "p",
+      "type": "rect",
+      "style": {
+       "size": [
+        50,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "右",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
+      "id": "q",
+      "type": "rect",
+      "style": {
+       "size": [
+        50,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "左",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     }
+    ],
+    "combos": [],
+    "edges": [
+     {
+      "id": "e1",
+      "source": "p",
+      "target": "q",
+      "style": {
+       "zIndex": 100,
+       "lineWidth": 2.2,
+       "endArrow": true,
+       "stroke": "#44505a",
+       "labelText": "",
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
+       "labelFontSize": 12.5,
+       "labelFill": "#4a5560",
+       "labelBackground": false,
+       "labelStroke": "#ffffff",
+       "labelLineWidth": 3.5,
+       "labelPaintOrder": "stroke",
+       "labelAutoRotate": false
+      }
+     }
+    ]
+   },
+   "RL",
+   28,
+   60,
+   2200,
+   "'Microsoft JhengHei', sans-serif",
+   -10,
+   100
+  ]
+ ],
+ "p7 rich svg": [
+  [
+   [
+    {
+     "id": "g",
+     "label": "群組甲",
+     "cls": "blueG",
+     "parent": null
+    },
+    {
+     "id": "h",
+     "label": "子群",
+     "cls": "greenG2",
+     "parent": "g"
+    },
+    {
+     "id": "1",
+     "label": "數字識別",
+     "cls": "green",
+     "parent": "h"
+    },
+    {
+     "id": "id_0",
+     "label": "服務 (甲/2)",
+     "cls": "orange",
+     "parent": "g"
+    },
+    {
+     "id": "d",
+     "label": "判斷?",
+     "cls": "diamond",
+     "parent": null
+    },
+    {
+     "id": "x y",
+     "label": "",
+     "cls": "clsOther",
+     "parent": null
+    },
+    {
+     "id": "id_1",
+     "label": "自訂群組",
+     "cls": "clsOtherG",
+     "parent": null
+    },
+    {
+     "id": "x-y",
+     "label": "淨化同名甲",
+     "cls": "red",
+     "parent": null
+    },
+    {
+     "id": "x.y",
+     "label": "淨化同名乙",
+     "cls": "done",
+     "parent": null
+    },
+    {
+     "id": "empty",
+     "label": "",
+     "cls": "purple",
+     "parent": null
+    },
+    {
+     "id": "id_2",
+     "label": "長度",
+     "cls": "clsOther",
+     "parent": null
+    },
+    {
+     "source": "1",
+     "target": "id_0",
+     "label": "呼叫",
+     "cls": ""
+    },
+    {
+     "source": "id_0",
+     "target": "d",
+     "label": "",
+     "cls": ""
+    },
+    {
+     "source": "d",
+     "target": "1",
+     "label": "退回",
+     "cls": "dashed"
+    },
+    {
+     "source": "d",
+     "target": "x y",
+     "label": "",
+     "cls": ""
+    },
+    {
+     "source": "x y",
+     "target": "x-y",
+     "label": "",
+     "cls": ""
+    },
+    {
+     "source": "x-y",
+     "target": "x.y",
+     "label": "5",
+     "cls": ""
+    },
+    {
+     "source": "g",
+     "target": "d",
+     "label": "群組出邊",
+     "cls": ""
+    },
+    {
+     "source": "d",
+     "target": "id_2",
+     "label": "",
+     "cls": ""
+    },
+    {
+     "source": "id_1",
+     "target": "h",
+     "label": "",
+     "cls": ""
+    },
+    {
+     "source": "x.y",
+     "target": "x.y",
+     "label": "",
+     "cls": ""
+    },
+    {
+     "source": "id_2",
+     "target": "empty",
+     "label": "",
+     "cls": ""
+    }
+   ],
+   "LR",
+   {
+    "nodesep": 32,
+    "ranksep": 48
+   }
+  ]
+ ],
+ "p7 special svg": [
+  [
+   [
+    {
+     "id": "a",
+     "label": "a\"b#c&d<e>f`g\\h",
+     "cls": "blue",
+     "parent": null
+    },
+    {
+     "id": "G",
+     "label": "[x]|y;z",
+     "cls": "greenG",
+     "parent": null
+    },
+    {
+     "id": "b",
+     "label": "%%c $$d :e# fa:fa-x <br>\n2",
+     "cls": "diamond",
+     "parent": "G"
+    },
+    {
+     "id": "c",
+     "label": "$x ${y} {z} (w)\n第二行",
+     "cls": "orange",
+     "parent": null
+    },
+    {
+     "id": "e",
+     "label": "<開頭",
+     "cls": "red",
+     "parent": null
+    },
+    {
+     "id": "f",
+     "label": "# 井",
+     "cls": "blue",
+     "parent": null
+    },
+    {
+     "id": "same1",
+     "label": "同名",
+     "cls": "blue",
+     "parent": null
+    },
+    {
+     "id": "same2",
+     "label": "同名",
+     "cls": "blue",
+     "parent": null
+    },
+    {
+     "id": "blank",
+     "label": "  ",
+     "cls": "blue",
+     "parent": null
+    },
+    {
+     "source": "a",
+     "target": "b",
+     "label": "\"q\"|[r];",
+     "cls": ""
+    },
+    {
+     "source": "b",
+     "target": "c",
+     "label": "</script>",
+     "cls": ""
+    },
+    {
+     "source": "c",
+     "target": "e",
+     "label": "",
+     "cls": ""
+    },
+    {
+     "source": "e",
+     "target": "f",
+     "label": "#\\",
+     "cls": ""
+    },
+    {
+     "source": "f",
+     "target": "same1",
+     "label": "",
+     "cls": ""
+    },
+    {
+     "source": "same1",
+     "target": "same2",
+     "label": "",
+     "cls": ""
+    },
+    {
+     "source": "same2",
+     "target": "blank",
+     "label": "",
+     "cls": ""
+    }
+   ],
+   "TB",
+   {
+    "nodesep": 32,
+    "ranksep": 48
+   }
+  ]
+ ],
+ "p7 vertical svg": [
+  [
+   [
+    {
+     "id": "p",
+     "label": "上",
+     "cls": "blue",
+     "parent": null
+    },
+    {
+     "id": "q",
+     "label": "下",
+     "cls": "blue",
+     "parent": null
+    },
+    {
+     "source": "p",
+     "target": "q",
+     "label": "",
+     "cls": ""
+    }
+   ],
+   "BT",
+   {
+    "nodesep": 32,
+    "ranksep": 48
+   }
+  ]
+ ],
+ "p7 reverse svg": [
+  [
+   [
+    {
+     "id": "p",
+     "label": "右",
+     "cls": "blue",
+     "parent": null
+    },
+    {
+     "id": "q",
+     "label": "左",
+     "cls": "blue",
+     "parent": null
+    },
+    {
+     "source": "p",
+     "target": "q",
+     "label": "",
+     "cls": ""
+    }
+   ],
+   "RL",
+   {
+    "nodesep": 32,
+    "ranksep": 48
+   }
+  ]
+ ],
+ "p8 rich svg": [
+  {
+   "rankDir": "LR",
+   "els": [
+    {
+     "id": "g",
+     "label": "群組甲",
+     "cls": "blueG"
+    },
+    {
+     "id": "h",
+     "label": "子群",
+     "cls": "greenG2",
+     "parent": "g"
+    },
+    {
+     "id": "1",
+     "label": "數字識別",
+     "cls": "green",
+     "parent": "h"
+    },
+    {
+     "id": "id_0",
+     "label": "服務 (甲/2)",
+     "cls": "orange",
+     "parent": "g"
+    },
+    {
+     "id": "d",
+     "label": "判斷?",
+     "cls": "diamond"
+    },
+    {
+     "id": "x y",
+     "label": "",
+     "cls": "clsOther"
+    },
+    {
+     "id": "id_1",
+     "label": "自訂群組",
+     "cls": "clsOtherG"
+    },
+    {
+     "id": "x-y",
+     "label": "淨化同名甲",
+     "cls": "red"
+    },
+    {
+     "id": "x.y",
+     "label": "淨化同名乙",
+     "cls": "done"
+    },
+    {
+     "id": "empty",
+     "label": "",
+     "cls": "purple"
+    },
+    {
+     "id": "id_2",
+     "label": "長度",
+     "cls": "clsOther"
+    },
+    {
+     "source": "1",
+     "target": "id_0",
+     "label": "呼叫",
+     "dashed": false
+    },
+    {
+     "source": "id_0",
+     "target": "d",
+     "label": "",
+     "dashed": false
+    },
+    {
+     "source": "d",
+     "target": "1",
+     "label": "退回",
+     "dashed": true
+    },
+    {
+     "source": "d",
+     "target": "x y",
+     "label": "",
+     "dashed": false
+    },
+    {
+     "source": "x y",
+     "target": "x-y",
+     "label": "",
+     "dashed": false
+    },
+    {
+     "source": "x-y",
+     "target": "x.y",
+     "label": "5",
+     "dashed": false
+    },
+    {
+     "source": "g",
+     "target": "d",
+     "label": "群組出邊",
+     "dashed": false
+    },
+    {
+     "source": "d",
+     "target": "id_2",
+     "label": "",
+     "dashed": false
+    },
+    {
+     "source": "id_1",
+     "target": "h",
+     "label": "",
+     "dashed": false
+    },
+    {
+     "source": "x.y",
+     "target": "x.y",
+     "label": "",
+     "dashed": false
+    },
+    {
+     "source": "id_2",
+     "target": "empty",
+     "label": "",
+     "dashed": false
+    }
+   ]
+  }
+ ],
+ "p8 special svg": [
+  {
+   "rankDir": "TB",
+   "els": [
+    {
+     "id": "a",
+     "label": "a\"b#c&d<e>f`g\\h",
+     "cls": "blue"
+    },
+    {
+     "id": "G",
+     "label": "[x]|y;z",
+     "cls": "greenG"
+    },
+    {
+     "id": "b",
+     "label": "%%c $$d :e# fa:fa-x <br>\n2",
+     "cls": "diamond",
+     "parent": "G"
+    },
+    {
+     "id": "c",
+     "label": "$x ${y} {z} (w)\n第二行",
+     "cls": "orange"
+    },
+    {
+     "id": "e",
+     "label": "<開頭",
+     "cls": "red"
+    },
+    {
+     "id": "f",
+     "label": "# 井",
+     "cls": "blue"
+    },
+    {
+     "id": "same1",
+     "label": "同名",
+     "cls": "blue"
+    },
+    {
+     "id": "same2",
+     "label": "同名",
+     "cls": "blue"
+    },
+    {
+     "id": "blank",
+     "label": "  ",
+     "cls": "blue"
+    },
+    {
+     "source": "a",
+     "target": "b",
+     "label": "\"q\"|[r];",
+     "dashed": false
+    },
+    {
+     "source": "b",
+     "target": "c",
+     "label": "</script>",
+     "dashed": false
+    },
+    {
+     "source": "c",
+     "target": "e",
+     "label": "",
+     "dashed": false
+    },
+    {
+     "source": "e",
+     "target": "f",
+     "label": "#\\",
+     "dashed": false
+    },
+    {
+     "source": "f",
+     "target": "same1",
+     "label": "",
+     "dashed": false
+    },
+    {
+     "source": "same1",
+     "target": "same2",
+     "label": "",
+     "dashed": false
+    },
+    {
+     "source": "same2",
+     "target": "blank",
+     "label": "",
+     "dashed": false
+    }
+   ]
+  }
+ ],
+ "p8 vertical svg": [
+  {
+   "rankDir": "BT",
+   "els": [
+    {
+     "id": "p",
+     "label": "上",
+     "cls": "blue"
+    },
+    {
+     "id": "q",
+     "label": "下",
+     "cls": "blue"
+    },
+    {
+     "source": "p",
+     "target": "q",
+     "label": "",
+     "dashed": false
+    }
+   ]
+  }
+ ],
+ "p8 reverse svg": [
+  {
+   "rankDir": "RL",
+   "els": [
+    {
+     "id": "p",
+     "label": "右",
+     "cls": "blue"
+    },
+    {
+     "id": "q",
+     "label": "左",
+     "cls": "blue"
+    },
+    {
+     "source": "p",
+     "target": "q",
+     "label": "",
+     "dashed": false
+    }
+   ]
+  }
+ ],
+ "p9 rich png": [
+  {
+   "layout": "dagrec",
+   "rankDir": "LR",
+   "nodesep": 38,
+   "ranksep": 44,
+   "nodes": [
+    {
+     "id": "g",
+     "label": "群組甲",
+     "kind": "blueG"
+    },
+    {
+     "id": "h",
+     "label": "子群",
+     "kind": "greenG2",
+     "parent": "g"
+    },
+    {
+     "id": "1",
+     "label": "數字識別",
+     "kind": "green",
+     "parent": "h"
+    },
+    {
+     "id": "id_0",
+     "label": "服務 (甲/2)",
+     "kind": "orange",
+     "parent": "g"
+    },
+    {
+     "id": "d",
+     "label": "判斷?",
+     "kind": "diamond"
+    },
+    {
+     "id": "x y",
+     "label": "",
+     "kind": "clsOther"
+    },
+    {
+     "id": "id_1",
+     "label": "自訂群組",
+     "kind": "clsOtherG"
+    },
+    {
+     "id": "x-y",
+     "label": "淨化同名甲",
+     "kind": "red"
+    },
+    {
+     "id": "x.y",
+     "label": "淨化同名乙",
+     "kind": "done"
+    },
+    {
+     "id": "empty",
+     "label": "",
+     "kind": "purple"
+    },
+    {
+     "id": "id_2",
+     "label": "長度",
+     "kind": "clsOther"
+    }
+   ],
+   "edges": [
+    {
+     "s": "1",
+     "t": "id_0",
+     "l": "呼叫"
+    },
+    {
+     "s": "id_0",
+     "t": "d"
+    },
+    {
+     "s": "d",
+     "t": "1",
+     "l": "退回",
+     "dashed": true
+    },
+    {
+     "s": "d",
+     "t": "x y"
+    },
+    {
+     "s": "x y",
+     "t": "x-y"
+    },
+    {
+     "s": "x-y",
+     "t": "x.y",
+     "l": "5"
+    },
+    {
+     "s": "g",
+     "t": "d",
+     "l": "群組出邊"
+    },
+    {
+     "s": "d",
+     "t": "id_2"
+    },
+    {
+     "s": "id_1",
+     "t": "h"
+    },
+    {
+     "s": "x.y",
+     "t": "x.y"
+    },
+    {
+     "s": "id_2",
+     "t": "empty"
+    }
+   ]
+  }
+ ],
+ "p9 special png": [
+  {
+   "layout": "dagrec",
+   "rankDir": "TB",
+   "nodesep": 38,
+   "ranksep": 44,
+   "nodes": [
+    {
+     "id": "a",
+     "label": "a\"b#c&d<e>f`g\\h",
+     "kind": "blue"
+    },
+    {
+     "id": "G",
+     "label": "[x]|y;z",
+     "kind": "greenG"
+    },
+    {
+     "id": "b",
+     "label": "%%c $$d :e# fa:fa-x <br>\n2",
+     "kind": "diamond",
+     "parent": "G"
+    },
+    {
+     "id": "c",
+     "label": "$x ${y} {z} (w)\n第二行",
+     "kind": "orange"
+    },
+    {
+     "id": "e",
+     "label": "<開頭",
+     "kind": "red"
+    },
+    {
+     "id": "f",
+     "label": "# 井",
+     "kind": "blue"
+    },
+    {
+     "id": "same1",
+     "label": "同名",
+     "kind": "blue"
+    },
+    {
+     "id": "same2",
+     "label": "同名",
+     "kind": "blue"
+    },
+    {
+     "id": "blank",
+     "label": "  ",
+     "kind": "blue"
+    }
+   ],
+   "edges": [
+    {
+     "s": "a",
+     "t": "b",
+     "l": "\"q\"|[r];"
+    },
+    {
+     "s": "b",
+     "t": "c",
+     "l": "</script>"
+    },
+    {
+     "s": "c",
+     "t": "e"
+    },
+    {
+     "s": "e",
+     "t": "f",
+     "l": "#\\"
+    },
+    {
+     "s": "f",
+     "t": "same1"
+    },
+    {
+     "s": "same1",
+     "t": "same2"
+    },
+    {
+     "s": "same2",
+     "t": "blank"
+    }
+   ]
+  }
+ ],
+ "p9 vertical png": [
+  {
+   "layout": "dagrec",
+   "rankDir": "BT",
+   "nodesep": 38,
+   "ranksep": 44,
+   "nodes": [
+    {
+     "id": "p",
+     "label": "上",
+     "kind": "blue"
+    },
+    {
+     "id": "q",
+     "label": "下",
+     "kind": "blue"
+    }
+   ],
+   "edges": [
+    {
+     "s": "p",
+     "t": "q"
+    }
+   ]
+  }
+ ],
+ "p9 reverse png": [
+  {
+   "layout": "dagrec",
+   "rankDir": "RL",
+   "nodesep": 38,
+   "ranksep": 44,
+   "nodes": [
+    {
+     "id": "p",
+     "label": "右",
+     "kind": "blue"
+    },
+    {
+     "id": "q",
+     "label": "左",
+     "kind": "blue"
+    }
+   ],
+   "edges": [
+    {
+     "s": "p",
+     "t": "q"
+    }
+   ]
+  }
+ ],
+ "p10 rich svg": [
+  {
+   "dir": "LR",
+   "nodes": [
+    {
+     "id": "1",
+     "label": "數字識別",
+     "parent": "h",
+     "mi": 2,
+     "diamond": false,
+     "fill": "#eaf4ef",
+     "stroke": "#348a5c",
+     "font": "#1c2b36"
+    },
+    {
+     "id": "constructor",
+     "label": "服務 (甲/2)",
+     "title": "服務",
+     "items": [
+      "甲",
+      "2"
+     ],
+     "parent": "g",
+     "mi": 3,
+     "diamond": false,
+     "fill": "#fcf0e2",
+     "stroke": "#c46e1a",
+     "font": "#1c2b36"
+    },
+    {
+     "id": "d",
+     "label": "判斷?",
+     "parent": null,
+     "mi": 4,
+     "diamond": true,
+     "fill": "#fcf0e2",
+     "stroke": "#c46e1a",
+     "font": "#23303a"
+    },
+    {
+     "id": "x y",
+     "label": "",
+     "parent": null,
+     "mi": 5,
+     "diamond": false,
+     "fill": "#eef4fb",
+     "stroke": "#3f6fb0",
+     "font": "#1c2b36"
+    },
+    {
+     "id": "x-y",
+     "label": "淨化同名甲",
+     "parent": null,
+     "mi": 7,
+     "diamond": false,
+     "fill": "#fbecea",
+     "stroke": "#c0392b",
+     "font": "#23303a"
+    },
+    {
+     "id": "x.y",
+     "label": "淨化同名乙",
+     "parent": null,
+     "mi": 8,
+     "diamond": false,
+     "fill": "#eaf4ef",
+     "stroke": "#256046",
+     "font": "#256046"
+    },
+    {
+     "id": "empty",
+     "label": "",
+     "parent": null,
+     "mi": 9,
+     "diamond": false,
+     "fill": "#f4f0fa",
+     "stroke": "#8163ad",
+     "font": "#23303a"
+    },
+    {
+     "id": "length",
+     "label": "長度",
+     "parent": null,
+     "mi": 10,
+     "diamond": false,
+     "fill": "#eef4fb",
+     "stroke": "#3f6fb0",
+     "font": "#1c2b36"
+    }
+   ],
+   "groups": [
+    {
+     "id": "g",
+     "label": "群組甲",
+     "parent": null,
+     "mi": 0,
+     "fill": "#f5f9fe",
+     "stroke": "#3f6fb0",
+     "font": "#3f6fb0"
+    },
+    {
+     "id": "h",
+     "label": "子群",
+     "parent": "g",
+     "mi": 1,
+     "fill": "#eaf4ef",
+     "stroke": "#348a5c",
+     "font": "#348a5c"
+    },
+    {
+     "id": "toString",
+     "label": "自訂群組",
+     "parent": null,
+     "mi": 6,
+     "fill": "#eef4fb",
+     "stroke": "#3f6fb0",
+     "font": "#1c2b36"
+    }
+   ],
+   "edges": [
+    {
+     "id": "e0",
+     "from": "1",
+     "to": "constructor",
+     "label": "呼叫",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": "g"
+    },
+    {
+     "id": "e1",
+     "from": "constructor",
+     "to": "d",
+     "label": "",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e2",
+     "from": "d",
+     "to": "1",
+     "label": "退回",
+     "dashed": true,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e3",
+     "from": "d",
+     "to": "x y",
+     "label": "",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e4",
+     "from": "x y",
+     "to": "x-y",
+     "label": "",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e5",
+     "from": "x-y",
+     "to": "x.y",
+     "label": "5",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e6",
+     "from": "g",
+     "to": "d",
+     "label": "群組出邊",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e7",
+     "from": "d",
+     "to": "length",
+     "label": "",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e8",
+     "from": "toString",
+     "to": "h",
+     "label": "",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e9",
+     "from": "x.y",
+     "to": "x.y",
+     "label": "",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e10",
+     "from": "length",
+     "to": "empty",
+     "label": "",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    }
+   ]
+  }
+ ],
+ "p10 special svg": [
+  {
+   "dir": "TB",
+   "nodes": [
+    {
+     "id": "a",
+     "label": "a\"b#c&d<e>f`g\\h",
+     "parent": null,
+     "mi": 0,
+     "diamond": false,
+     "fill": "#eef4fb",
+     "stroke": "#3f6fb0",
+     "font": "#1c2b36"
+    },
+    {
+     "id": "b",
+     "label": "%%c $$d :e# fa:fa-x <br>\n2",
+     "parent": "G",
+     "mi": 2,
+     "diamond": true,
+     "fill": "#fcf0e2",
+     "stroke": "#c46e1a",
+     "font": "#23303a"
+    },
+    {
+     "id": "c",
+     "label": "$x ${y} {z} (w)\n第二行",
+     "parent": null,
+     "mi": 3,
+     "diamond": false,
+     "fill": "#fcf0e2",
+     "stroke": "#c46e1a",
+     "font": "#1c2b36"
+    },
+    {
+     "id": "e",
+     "label": "<開頭",
+     "parent": null,
+     "mi": 4,
+     "diamond": false,
+     "fill": "#fbecea",
+     "stroke": "#c0392b",
+     "font": "#23303a"
+    },
+    {
+     "id": "f",
+     "label": "# 井",
+     "parent": null,
+     "mi": 5,
+     "diamond": false,
+     "fill": "#eef4fb",
+     "stroke": "#3f6fb0",
+     "font": "#1c2b36"
+    },
+    {
+     "id": "same1",
+     "label": "同名",
+     "parent": null,
+     "mi": 6,
+     "diamond": false,
+     "fill": "#eef4fb",
+     "stroke": "#3f6fb0",
+     "font": "#1c2b36"
+    },
+    {
+     "id": "same2",
+     "label": "同名",
+     "parent": null,
+     "mi": 7,
+     "diamond": false,
+     "fill": "#eef4fb",
+     "stroke": "#3f6fb0",
+     "font": "#1c2b36"
+    },
+    {
+     "id": "blank",
+     "label": "  ",
+     "parent": null,
+     "mi": 8,
+     "diamond": false,
+     "fill": "#eef4fb",
+     "stroke": "#3f6fb0",
+     "font": "#1c2b36"
+    }
+   ],
+   "groups": [
+    {
+     "id": "G",
+     "label": "[x]|y;z",
+     "parent": null,
+     "mi": 1,
+     "fill": "#f0f7f3",
+     "stroke": "#348a5c",
+     "font": "#348a5c"
+    }
+   ],
+   "edges": [
+    {
+     "id": "e0",
+     "from": "a",
+     "to": "b",
+     "label": "\"q\"|[r];",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e1",
+     "from": "b",
+     "to": "c",
+     "label": "</script>",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e2",
+     "from": "c",
+     "to": "e",
+     "label": "",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e3",
+     "from": "e",
+     "to": "f",
+     "label": "#\\",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e4",
+     "from": "f",
+     "to": "same1",
+     "label": "",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e5",
+     "from": "same1",
+     "to": "same2",
+     "label": "",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    },
+    {
+     "id": "e6",
+     "from": "same2",
+     "to": "blank",
+     "label": "",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    }
+   ]
+  }
+ ],
+ "p10 vertical svg": [
+  {
+   "dir": "TB",
+   "nodes": [
+    {
+     "id": "p",
+     "label": "上",
+     "parent": null,
+     "mi": 0,
+     "diamond": false,
+     "fill": "#eef4fb",
+     "stroke": "#3f6fb0",
+     "font": "#1c2b36"
+    },
+    {
+     "id": "q",
+     "label": "下",
+     "parent": null,
+     "mi": 1,
+     "diamond": false,
+     "fill": "#eef4fb",
+     "stroke": "#3f6fb0",
+     "font": "#1c2b36"
+    }
+   ],
+   "groups": [],
+   "edges": [
+    {
+     "id": "e0",
+     "from": "p",
+     "to": "q",
+     "label": "",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    }
+   ]
+  }
+ ],
+ "p10 reverse svg": [
+  {
+   "dir": "TB",
+   "nodes": [
+    {
+     "id": "p",
+     "label": "右",
+     "parent": null,
+     "mi": 0,
+     "diamond": false,
+     "fill": "#eef4fb",
+     "stroke": "#3f6fb0",
+     "font": "#1c2b36"
+    },
+    {
+     "id": "q",
+     "label": "左",
+     "parent": null,
+     "mi": 1,
+     "diamond": false,
+     "fill": "#eef4fb",
+     "stroke": "#3f6fb0",
+     "font": "#1c2b36"
+    }
+   ],
+   "groups": [],
+   "edges": [
+    {
+     "id": "e0",
+     "from": "p",
+     "to": "q",
+     "label": "",
+     "dashed": false,
+     "fromSide": null,
+     "toSide": null,
+     "container": null
+    }
+   ]
+  }
+ ]
+}

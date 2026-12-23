@@ -3,14 +3,17 @@
 //   版面通用化: rankDir 取自數據 dir; nodeSep/rankSep 為通用常數; full:true + 自動尺寸, 無逐圖魔術數字。
 import launchBrowser from '../common/launchBrowser.mjs'
 import { cdnScript } from '../common/cdn.mjs'
+import { safeIds } from '../common/safeIds.mjs'
 
 // cytoscape + dagre + cytoscape-dagre + cytoscape-svg 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 
 // 正規化數據 → cytoscape elements(節點帶 parent=group; 邊 dashed→classes）
 function toEls(data) {
+    const { nodes, edges } = safeIds(data)
     const els = []
-    for (const nd of data.nodes) els.push({ data: { id: nd.id, label: nd.label, parent: nd.group }, classes: nd.cls })
-    for (const ed of data.edges) els.push({ data: { source: ed.from, target: ed.to, label: ed.label }, classes: ed.kind === 'dashed' ? 'dashed' : undefined })
+    // 空白標籤者 width/height 取自標籤而為 0, 節點不見且其邊不畫 → 另給固定尺寸(類別 blankNode)
+    for (const nd of nodes) els.push({ data: { id: nd.id, label: nd.label, parent: nd.group }, classes: nd.label.trim() ? nd.cls : `${nd.cls} blankNode` })
+    for (const ed of edges) els.push({ data: { source: ed.from, target: ed.to, label: ed.label || undefined }, classes: ed.kind === 'dashed' ? 'dashed' : undefined })
     return els
 }
 
@@ -23,6 +26,7 @@ const style = `[
   { "selector":"node.red", "style":{ "background-color":"#fbecea","border-color":"#c0392b" } },
   { "selector":"node.done", "style":{ "background-color":"#eaf4ef","border-color":"#256046","color":"#256046" } },
   { "selector":"node.diamond", "style":{ "shape":"diamond","background-color":"#fcf0e2","border-color":"#c46e1a","padding":"34px","text-max-width":"120px" } },
+  { "selector":"node.blankNode", "style":{ "width":40,"height":24 } },
   { "selector":":parent", "style":{ "text-valign":"top","text-halign":"center","font-family":"Microsoft JhengHei, sans-serif","font-weight":"bold","padding":"16px","background-opacity":0.35,"border-width":2,"z-compound-depth":"bottom" } },
   { "selector":"node.blueG", "style":{ "background-color":"#f5f9fe","border-color":"#3f6fb0","color":"#3f6fb0" } },
   { "selector":"node.blueG2", "style":{ "background-color":"#eef4fb","border-color":"#3f6fb0","color":"#3f6fb0" } },
@@ -74,7 +78,7 @@ async function renderPage(data, mode) {
     try {
         const page = await browser.newPage({ deviceScaleFactor: 1 })
         await page.setContent(html, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__ready, { timeout: 60000 }).catch(() => {})
+        await page.waitForFunction(() => window.__ready, null, { timeout: 60000 }).catch(() => {})
         await page.evaluate(() => document.fonts && document.fonts.ready)
         const res = await page.evaluate(([els, st, rd, md]) => window.renderFig(els, st, rd, md), [toEls(data), style, data.dir, mode])
         if (!res.ok) throw new Error(res.err)
@@ -85,7 +89,7 @@ async function renderPage(data, mode) {
 }
 
 // 單張渲染 — 供其他模組 import 使用
-// data: 正規化繪圖數據 { dir, nodes, edges }(caller 已先做 label 衍生)
+// data: 正規化繪圖數據 { dir, nodes, edges }(入口 normalize.mjs 之輸出)
 // 回傳: PNG 圖片的 Node Buffer
 export async function genPng(data, opt = {}) {
     const b64 = await renderPage(data, 'png')
@@ -93,12 +97,13 @@ export async function genPng(data, opt = {}) {
 }
 
 // 單張渲染 — 供其他模組 import 使用(cytoscape-svg 外掛匯出, 與 genPng 共用相同版面/樣式/scale)
-// data: 正規化繪圖數據 { dir, nodes, edges }(caller 已先做 label 衍生)
+// data: 正規化繪圖數據 { dir, nodes, edges }(入口 normalize.mjs 之輸出)
 // 回傳: SVG 字串
 export async function genSvg(data, opt = {}) {
     let svg = await renderPage(data, 'svg')
     svg = svg.replace(/&nbsp;/g, '&#160;')
     if (!/\sxmlns=/.test(svg)) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')
-    if (!/font-family/.test(svg)) svg = svg.replace('>', '><style>text{font-family:\'Microsoft JhengHei\',sans-serif}</style>')
+    // 只查標記與樣式區塊(標籤文字含 "font-family" 者不算)
+    if (!/<[^>]*font-family|<style[^<]*font-family/.test(svg)) svg = svg.replace('>', '><style>text{font-family:\'Microsoft JhengHei\',sans-serif}</style>')
     return svg
 }

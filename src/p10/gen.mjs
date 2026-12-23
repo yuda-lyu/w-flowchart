@@ -6,6 +6,7 @@
 import launchBrowser from '../common/launchBrowser.mjs'
 import { colorOf, isGroupCls, EDGE } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
+import { toScript } from '../common/toScript.mjs'
 
 // elkjs 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 
@@ -14,12 +15,16 @@ export function translate(data) {
     // mi=原始數據索引(容器與葉節點同一序列): 供渲染端 elk.position 保序(同層混排容器/葉節點時仍可比較)
     const groups = data.nodes.filter(n => isGroupCls(n.cls)).map(n => { const c = colorOf(n.cls); return { id: n.id, label: n.label, parent: n.group || null, align: n.align, mi: data.nodes.indexOf(n), fill: c.fill, stroke: c.stroke, font: c.text } })
     const nodes = data.nodes.filter(n => !isGroupCls(n.cls)).map(n => { const c = colorOf(n.cls); return { id: n.id, label: n.label, title: n.title, items: n.items, parent: n.group || null, mi: data.nodes.indexOf(n), diamond: c.shape === 'diamond', fill: c.fill, stroke: c.stroke, font: c.text } })
-    const edges = data.edges.map((e, i) => ({ id: 'e' + i, from: e.from, to: e.to, label: e.label || '', dashed: e.kind === 'dashed', fromSide: e.fromSide || null, toSide: e.toSide || null }))
+    const edges = data.edges.map((e, i) => ({ id: 'e' + i, from: e.from, to: e.to, label: e.label, dashed: e.kind === 'dashed', fromSide: e.fromSide || null, toSide: e.toSide || null }))
     // 每邊之 LCA 容器: ELK 對「宣告於某容器的邊」回傳之 section 座標相對該容器; 故把邊放到 source/target 之最近共同祖先容器, 渲染才對位(否則跑到左上)
-    const parentOf = {}; groups.forEach(g => parentOf[g.id] = g.parent); nodes.forEach(n => parentOf[n.id] = n.parent)
-    const anc = id => { const r = []; let p = parentOf[id]; while (p) { r.push(p); p = parentOf[p] } return r }
+    const parentOf = new Map(groups.concat(nodes).map(o => [o.id, o.parent]))
+    const anc = id => {
+        const r = []
+        for (let p = parentOf.get(id); p; p = parentOf.get(p)) r.push(p)
+        return r
+    }
     edges.forEach(e => { const at = new Set(anc(e.to)); e.container = anc(e.from).find(a => at.has(a)) || null })
-    return { dir: data.dir || 'TB', nodes, groups, edges }
+    return { dir: data.dir, nodes, groups, edges }
 }
 
 export const PAGE_HTML = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
@@ -30,7 +35,7 @@ ${cdnScript('elkjs')}
 <div id="stage"></div>
 <script>
 const FONT = "'Microsoft JhengHei','微軟正黑體',sans-serif"
-const EDGE_LINE = '${EDGE.line}', EDGE_TEXT = '${EDGE.text}', HALO = '${EDGE.haloColor}'
+const EDGE_LINE = ${toScript(EDGE.line)}, EDGE_TEXT = ${toScript(EDGE.text)}, HALO = ${toScript(EDGE.haloColor)}
 const FS = 14, GFS = 15, EFS = 12.5, MAXW = 200
 // 容器內矩形框之垂直對齊: 預設 top; 可於數據之群組節點設 align:'top'|'center'|'bottom' 個別覆寫(改 DEF_VALIGN 改全域預設)
 const VALIGN = { top:'TOP', center:'CENTER', bottom:'BOTTOM' }, DEF_VALIGN = 'top'
@@ -42,16 +47,17 @@ function measure(label, fs, maxW){
   d.textContent=label; meas.appendChild(d); const r=d.getBoundingClientRect(); meas.removeChild(d)
   return { w:Math.ceil(r.width), h:Math.ceil(r.height) }
 }
+// 使用端文字插入 HTML 前一律經此跳脫(照字面顯示)
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
 // 量整塊 items 尺寸: 完全比照渲染(line-height 1.55、各項 nowrap)→ 直接得 items 區實際高度, 避免逐項估高(用錯 line-height)累積成底部多餘留白
 function measureItems(items, fs){
   const d=document.createElement('div')
   d.style.cssText='display:inline-block;font-size:'+fs+'px;line-height:1.55;font-family:'+FONT
-  d.innerHTML=items.map(it=>'<div style="white-space:nowrap">•&#160;'+String(it).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</div>').join('')
+  d.innerHTML=items.map(it=>'<div style="white-space:nowrap">•&#160;'+esc(it)+'</div>').join('')
   meas.appendChild(d); const r=d.getBoundingClientRect(); meas.removeChild(d)
   return { w:Math.ceil(r.width), h:Math.ceil(r.height) }
 }
-const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-const mix = (a,b,t) => { const pa=[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)), pb=[1,3,5].map(i=>parseInt(b.slice(i,i+2),16)); return '#'+pa.map((x,i)=>Math.round(x*(1-t)+pb[i]*t).toString(16).padStart(2,'0')).join('') }
+const mix= (a,b,t) => { const pa=[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)), pb=[1,3,5].map(i=>parseInt(b.slice(i,i+2),16)); return '#'+pa.map((x,i)=>Math.round(x*(1-t)+pb[i]*t).toString(16).padStart(2,'0')).join('') }
 // 確保「起點後第一段」與「終點前最後一段」之直線長度 >= MIN(轉折不貼端點, 維持箭頭指向性)。
 //   做法: 末段過短時, 沿趨近軸向把「最後轉角」與「其前一轉角」一起後移(兩者同移=保正交); 需 >=4 點才不動端點。
 // ── 菱形端點貼齊(ELK 以外接矩形算端點, 落在矩形邊上非頂點處會與菱形斜邊「空接」) ──
@@ -161,25 +167,28 @@ window.__dia = { diamondSide, diamondSlantMid, diamondInAnchor, routeOutFromVert
 window.renderFig = async function(spec){
   try {
     const dir = spec.dir==='LR' ? 'RIGHT' : 'DOWN'
-    const nById={}, gById={}
-    spec.nodes.forEach(n=>nById[n.id]=n); spec.groups.forEach(g=>gById[g.id]=g)
+    // 以節點/群組 id 與引擎識別字查表一律用 Map/Set(id 由使用端給, 一般物件之鍵會撞到原型鏈)
+    const nById=new Map(spec.nodes.map(n=>[n.id,n])), gById=new Map(spec.groups.map(g=>[g.id,g]))
+    // 本產線自取之 ELK 識別字(root、port)與使用端節點/群組 id 撞名時改名
+    const freeId = id => { while(nById.has(id)||gById.has(id)) id='_'+id; return id }
 
     // edge 方位指定(fromSide/toSide: L/R/T/B)→ ELK port(FIXED_SIDE); 僅對葉節點端點生效
     //   (群組端點不建 port: 群組容器於 INCLUDE_CHILDREN 下掛 port 行為未定義, 忽略側值以免 ELK 端 id 參照失敗)
-    const SIDEP={L:'WEST',R:'EAST',T:'NORTH',B:'SOUTH'}, portsByNode={}
+    const SIDEP={L:'WEST',R:'EAST',T:'NORTH',B:'SOUTH'}, portsByNode=new Map()
+    const addPort=(nodeId,side,id)=>{ const pid=freeId(id); if(!portsByNode.has(nodeId)) portsByNode.set(nodeId,[]); portsByNode.get(nodeId).push({id:pid,side:SIDEP[side]}); return pid }
     spec.edges.forEach(e=>{
-      if(e.fromSide&&SIDEP[e.fromSide]&&nById[e.from]){ const pid=e.id+'_ps'; (portsByNode[e.from]=portsByNode[e.from]||[]).push({id:pid,side:SIDEP[e.fromSide]}); e._srcPort=pid }
-      if(e.toSide&&SIDEP[e.toSide]&&nById[e.to]){ const pid=e.id+'_pt'; (portsByNode[e.to]=portsByNode[e.to]||[]).push({id:pid,side:SIDEP[e.toSide]}); e._tgtPort=pid }
+      if(Object.hasOwn(SIDEP,e.fromSide)&&nById.has(e.from)) e._srcPort=addPort(e.from,e.fromSide,e.id+'_ps')
+      if(Object.hasOwn(SIDEP,e.toSide)&&nById.has(e.to)) e._tgtPort=addPort(e.to,e.toSide,e.id+'_pt')
     })
 
     // 節點尺寸量測
-    const size={}
+    const size=new Map()
     spec.nodes.forEach(n=>{
       if(n.items && n.items.length){ // 標題+項目節點(類 UML class box): 量標題與各項目 → 框寬=最寬列+邊距, 框高=標題列+各項目列
         const tm=measure(n.title||n.label, FS, 250), im=measureItems(n.items, FS-1)
         const headH=tm.h+12  // 標題列高(框頂到分隔線), 供分層繪製定位
-        size[n.id]={ w:Math.max(tm.w, im.w)+30, h:headH+im.h+10, headH }  // items 區高 = 實量塊高 + 上下 padding(6+4), 與渲染一致無多餘留白
-      } else { const m=measure(n.label, FS, n.diamond?150:MAXW); if(n.diamond){ const d=Math.round(Math.max(m.w,m.h)*1.5+34); size[n.id]={w:d,h:d} } else size[n.id]={w:m.w+24,h:m.h+16} }
+        size.set(n.id,{ w:Math.max(tm.w, im.w)+30, h:headH+im.h+10, headH })  // items 區高 = 實量塊高 + 上下 padding(6+4), 與渲染一致無多餘留白
+      } else { const m=measure(n.label, FS, n.diamond?150:MAXW); if(n.diamond){ const d=Math.round(Math.max(m.w,m.h)*1.5+34); size.set(n.id,{w:d,h:d}) } else size.set(n.id,{w:m.w+24,h:m.h+16}) }
     })
 
     // 遞迴建 ELK 子樹(群組含 children)
@@ -188,20 +197,20 @@ window.renderFig = async function(spec){
     //   crossingMinimization.semiInteractive + 各葉節點 elk.position 位置提示(以數據序為序), 同層節點依提示排序, 巢狀圖亦支援。
     //   例外: 含循環(如流程之退回邊)的圖, 位置提示會干擾分層使入口節點偏離頂端 → 根層不加提示(容器內仍保序)。
     const ORDER_OPTS = { 'elk.layered.crossingMinimization.semiInteractive':'true' }
-    const hasCycle = (() => { const adj={}; spec.edges.forEach(e=>{ (adj[e.from]=adj[e.from]||[]).push(e.to) }); const st={}; const dfs=(u)=>{ st[u]=1; for(const v of (adj[u]||[])){ if(st[v]===1) return true; if(!st[v] && dfs(v)) return true } st[u]=2; return false }; return Object.keys(adj).some(u=>!st[u]&&dfs(u)) })()
+    const hasCycle = (() => { const adj=new Map(); spec.edges.forEach(e=>{ if(!adj.has(e.from)) adj.set(e.from,[]); adj.get(e.from).push(e.to) }); const st=new Map(); const dfs=(u)=>{ st.set(u,1); for(const v of (adj.get(u)||[])){ if(st.get(v)===1) return true; if(!st.has(v) && dfs(v)) return true } st.set(u,2); return false }; return Array.from(adj.keys()).some(u=>!st.has(u)&&dfs(u)) })()
     const gOpts = { 'elk.layered.nodePlacement.bk.fixedAlignment':'BALANCED', 'elk.padding':'[top=10,left=14,bottom=14,right=14]', 'elk.nodeLabels.placement':'[H_CENTER, V_TOP, INSIDE]', 'elk.algorithm':'layered', 'elk.direction':dir, 'elk.edgeRouting':'ORTHOGONAL', 'elk.hierarchyHandling':'INCLUDE_CHILDREN', 'elk.spacing.nodeNode':'28', 'elk.layered.spacing.nodeNodeBetweenLayers':'30', 'elk.spacing.edgeEdge':'22', 'elk.layered.spacing.edgeEdgeBetweenLayers':'24', ...ORDER_OPTS }
     function elkEdge(e){ let lab=[]; if(e.label){ const m=measure(e.label,EFS,300); lab=[{ text:e.label, width:m.w, height:m.h }] } return { id:e.id, sources:[e._srcPort||e.from], targets:[e._tgtPort||e.to], labels:lab } }
     function build(parentId, padMap, wrapAR){
       const children=[], edges=[]
       spec.groups.filter(g=>g.parent===parentId).forEach(g=>{ const sub=build(g.id, padMap, wrapAR); const gm=measure(g.label,GFS,400)
         // 第二趟: 標題比容器寬時加大該容器左右 padding 撐寬(ELK 尊重複合容器 padding; 巢狀父容器自動跟著變寬, 不溢出又不過寬)
-        const ex=(padMap&&padMap[g.id])||0
+        const ex=padMap.get(g.id)||0
         const go={ ...gOpts, 'elk.padding':'[top=10,left='+(14+ex)+',bottom=14,right='+(14+ex)+']' }
         // A4 折排: 該容器被挑中時設 aspectRatio 觸發 ELK wrapping, 把線性鏈折成多欄/列(跨欄/列連接線由 ELK 自動正交路由)
-        const ar=wrapAR&&wrapAR[g.id]; if(ar){ go['elk.aspectRatio']=String(ar); go['elk.layered.wrapping.strategy']='SINGLE_EDGE' }
+        const ar=wrapAR.get(g.id); if(ar){ go['elk.aspectRatio']=String(ar); go['elk.layered.wrapping.strategy']='SINGLE_EDGE' }
         if(parentId || !hasCycle){ go['elk.position']='('+g.mi+','+g.mi+')' }
         children.push({ id:g.id, labels:[{text:g.label, width:gm.w+12, height:gm.h+6}], layoutOptions:go, children:sub.children, edges:sub.edges }) })
-      spec.nodes.filter(n=>n.parent===parentId).forEach(n=>{ const va=VALIGN[(gById[parentId]&&gById[parentId].align)||DEF_VALIGN]||'TOP'; const lo={ 'elk.alignment':va }; if(parentId || !hasCycle){ lo['elk.position']='('+n.mi+','+n.mi+')' } const ch={ id:n.id, width:size[n.id].w, height:size[n.id].h, layoutOptions:lo }; const nps=portsByNode[n.id]; if(nps){ lo['elk.portConstraints']='FIXED_SIDE'; ch.ports=nps.map(p=>({ id:p.id, layoutOptions:{ 'elk.port.side':p.side } })) } children.push(ch) })
+      spec.nodes.filter(n=>n.parent===parentId).forEach(n=>{ const al=(parentId&&gById.get(parentId).align)||DEF_VALIGN; const va=Object.hasOwn(VALIGN,al)?VALIGN[al]:'TOP'; const lo={ 'elk.alignment':va }; if(parentId || !hasCycle){ lo['elk.position']='('+n.mi+','+n.mi+')' } const ch={ id:n.id, width:size.get(n.id).w, height:size.get(n.id).h, layoutOptions:lo }; const nps=portsByNode.get(n.id); if(nps){ lo['elk.portConstraints']='FIXED_SIDE'; ch.ports=nps.map(p=>({ id:p.id, layoutOptions:{ 'elk.port.side':p.side } })) } children.push(ch) })
       // 含環之圖根層以 MODEL_ORDER 斷環(見 rootOpts): ELK 以 children 之放入順序為 model order, 來源序大於目標序之邊即視為回邊,
       //   故根層之容器與葉節點須依數據序(mi)混排; 否則容器一律在前, 數據序在容器之前之葉節點指向容器成員之邊被反轉。
       //   只排根層: model order 只給根層之直接子項(strategy 只設於根層), 巢狀容器重排只會改變其內部版面。不含環者不走 MODEL_ORDER, 維持原順序。
@@ -211,26 +220,27 @@ window.renderFig = async function(spec){
     }
     const rootOpts = { 'elk.layered.nodePlacement.bk.fixedAlignment':'BALANCED', 'elk.algorithm':'layered', 'elk.direction':dir, 'elk.edgeRouting':'ORTHOGONAL', 'elk.hierarchyHandling':'INCLUDE_CHILDREN', 'elk.spacing.nodeNode':'30', 'elk.layered.spacing.nodeNodeBetweenLayers':'34', 'elk.spacing.edgeNode':'24', 'elk.spacing.edgeEdge':'22', 'elk.layered.spacing.edgeEdgeBetweenLayers':'24', 'elk.layered.spacing.edgeNodeBetweenLayers':'26', ...(hasCycle ? { 'elk.layered.cycleBreaking.strategy':'MODEL_ORDER' } : ORDER_OPTS) }
     const elk = new ELK()
-    const mkGraph = (pm, war) => { const rb = build(null, pm, war); return { id:'root', layoutOptions:rootOpts, children:rb.children, edges:rb.edges } }
-    let res = await elk.layout(mkGraph({}, {}))
+    const rootId = freeId('root')
+    const mkGraph = (pm, war) => { const rb = build(null, pm, war); return { id:rootId, layoutOptions:rootOpts, children:rb.children, edges:rb.edges } }
+    let res = await elk.layout(mkGraph(new Map(), new Map()))
     // 第二趟: 偵測「標題寬 > 容器寬」之容器 → 加大其左右 padding 撐寬, 重新佈局(巢狀父容器自動跟進; 標題不溢出又不過寬)
-    const padMap = {}
-    ;(function collect(cell){ (cell.children||[]).forEach(ch=>{ if(gById[ch.id]){ const lw=(ch.labels&&ch.labels[0]&&ch.labels[0].width)||0; if(lw>(ch.width||0)) padMap[ch.id]=Math.ceil((lw-ch.width)/2)+6; collect(ch) } }) })(res)
-    if(Object.keys(padMap).length) res = await elk.layout(mkGraph(padMap, {}))
+    const padMap = new Map()
+    ;(function collect(cell){ (cell.children||[]).forEach(ch=>{ if(gById.has(ch.id)){ const lw=(ch.labels&&ch.labels[0]&&ch.labels[0].width)||0; if(lw>(ch.width||0)) padMap.set(ch.id, Math.ceil((lw-ch.width)/2)+6); collect(ch) } }) })(res)
+    if(padMap.size) res = await elk.layout(mkGraph(padMap, new Map()))
     // ---- A4 長寬比自動折排 ----
     //   A4 直式 h/w≈1.414、橫式≈0.707. 過高(R>HIGH)→挑最高之多子容器折成多欄縮高; 過寬(R<LOW)→挑最寬者折成多列增高.
     //   折排引擎=ELK wrapping(設 aspectRatio 觸發, 自動正交畫跨欄/列連接線); 逐次加深直到落入 A4 區間 / 無可折 / 達上限.
-    const A4HIGH=1.45, A4LOW=0.70, wrapAR={}
-    const foldable = () => { const out=[]; (function w(cell){ (cell.children||[]).forEach(ch=>{ if(gById[ch.id]){ if((ch.children||[]).length>=4) out.push({id:ch.id, w:ch.width||0, h:ch.height||0}); w(ch) } }) })(res); return out }
+    const A4HIGH=1.45, A4LOW=0.70, wrapAR=new Map()
+    const foldable = () => { const out=[]; (function w(cell){ (cell.children||[]).forEach(ch=>{ if(gById.has(ch.id)){ if((ch.children||[]).length>=4) out.push({id:ch.id, w:ch.width||0, h:ch.height||0}); w(ch) } }) })(res); return out }
     for(let it=0; it<8; it++){
       const R=(res.height||1)/(res.width||1)
       if(R<=A4HIGH && R>=A4LOW) break
       const fs=foldable(); if(!fs.length) break
       let pick
-      if(R>A4HIGH){ fs.sort((a,b)=>b.h-a.h); pick=fs.find(g=>(wrapAR[g.id]||0.6)<6) }
-      else { fs.sort((a,b)=>b.w-a.w); pick=fs.find(g=>(wrapAR[g.id]||3.5)>0.22) }
+      if(R>A4HIGH){ fs.sort((a,b)=>b.h-a.h); pick=fs.find(g=>(wrapAR.get(g.id)||0.6)<6) }
+      else { fs.sort((a,b)=>b.w-a.w); pick=fs.find(g=>(wrapAR.get(g.id)||3.5)>0.22) }
       if(!pick) break
-      wrapAR[pick.id] = R>A4HIGH ? (wrapAR[pick.id]||0.6)*1.9 : (wrapAR[pick.id]||3.5)/1.9
+      wrapAR.set(pick.id, R>A4HIGH ? (wrapAR.get(pick.id)||0.6)*1.9 : (wrapAR.get(pick.id)||3.5)/1.9)
       // elkjs 上游 bug: wrapping SINGLE_EDGE 套在「內部邊帶 label」之容器會拋 NoSuchElementException(兩條件並存才炸, 實測 0.11.1/0.12.0 皆然);
       //   折排僅為 A4 版面美化, 失敗即放棄折排、保留前一趟合法佈局(圖僅較高/寬, 不影響正確性)
       try { res = await elk.layout(mkGraph(padMap, wrapAR)) } catch(e){ break }
@@ -241,8 +251,8 @@ window.renderFig = async function(spec){
     function walk(cell, ox, oy, depth){
       ;(cell.children||[]).forEach(ch=>{
         const ax=ox+(ch.x||0), ay=oy+(ch.y||0)
-        if (gById[ch.id]) { groupsOut.push({ g:gById[ch.id], x:ax, y:ay, w:ch.width, h:ch.height, depth, lbl:(ch.labels&&ch.labels[0])||null }); walk(ch, ax, ay, depth+1) }
-        else if (nById[ch.id]) nodesOut.push({ n:nById[ch.id], x:ax, y:ay, w:ch.width, h:ch.height })
+        if (gById.has(ch.id)) { groupsOut.push({ g:gById.get(ch.id), x:ax, y:ay, w:ch.width, h:ch.height, depth, lbl:(ch.labels&&ch.labels[0])||null }); walk(ch, ax, ay, depth+1) }
+        else if (nById.has(ch.id)) nodesOut.push({ n:nById.get(ch.id), x:ax, y:ay, w:ch.width, h:ch.height })
       })
       ;(cell.edges||[]).forEach(e=>{ edgesOut.push({ e:e, ox:ox, oy:oy }) })
     }
@@ -257,20 +267,21 @@ window.renderFig = async function(spec){
       svg+='<foreignObject x="'+tx+'" y="'+ty+'" width="'+tw+'" height="'+th+'"><div xmlns="http://www.w3.org/1999/xhtml" class="lbl" style="text-align:center;font-weight:bold;font-size:'+GFS+'px;color:'+o.g.stroke+';line-height:1.3;white-space:pre-line;overflow-wrap:break-word;word-break:normal">'+esc(o.g.label)+'</div></foreignObject>'
     })
     // 2) 邊(在節點之下、容器之上)
-    const nodeBoxById={}; nodesOut.forEach(o=>{ nodeBoxById[o.n.id]={ x:o.x, y:o.y, w:o.w, h:o.h, diamond:!!o.n.diamond } })
-    const specEdgeById={}; spec.edges.forEach(se=>{ specEdgeById[se.id]=se })
+    const nodeBoxById=new Map(nodesOut.map(o=>[o.n.id,{ x:o.x, y:o.y, w:o.w, h:o.h, diamond:!!o.n.diamond }]))
+    const specEdgeById=new Map(spec.edges.map(se=>[se.id,se]))
     // 2a) 蒐集各 section 絕對路徑點 + 統計各菱形「各側」進出數(側=上/下/左/右, key: nodeId|軸|正負)。
     //     規則: 純出側→全部由頂點分岔; 純入側→各自貼斜邊; 混合側→全部貼斜邊
     //     (混合側若連出走頂點+橫向接回, 橫向段必與夾在中間的連入直線交叉; 全貼斜邊則零共用點、零新增交叉)
-    const drawList=[], sideMix={}
+    const drawList=[], sideMix=new Map()
+    const mixOf = k => { if(!sideMix.has(k)) sideMix.set(k,{in:0,out:0}); return sideMix.get(k) }
     edgesOut.forEach(o=>{
-      const e=o.e, se=specEdgeById[e.id]
-      const srcBox=se&&nodeBoxById[se.from], tgtBox=se&&nodeBoxById[se.to]
+      const e=o.e, se=specEdgeById.get(e.id)
+      const srcBox=se&&nodeBoxById.get(se.from), tgtBox=se&&nodeBoxById.get(se.to)
       const secs=(e.sections||[]).map(sec=>{
         const pts=[sec.startPoint].concat(sec.bendPoints||[]).concat([sec.endPoint]).map(p=>({x:o.ox+p.x, y:o.oy+p.y}))
         const item={ pts }
-        if(srcBox&&srcBox.diamond){ item.srcSide=diamondSide(pts[0], srcBox); if(item.srcSide){ const k=se.from+'|'+item.srcSide.ax+item.srcSide.sg; (sideMix[k]=sideMix[k]||{in:0,out:0}).out++ } }
-        if(tgtBox&&tgtBox.diamond){ item.tgtSide=diamondSide(pts[pts.length-1], tgtBox); if(item.tgtSide){ const k=se.to+'|'+item.tgtSide.ax+item.tgtSide.sg; (sideMix[k]=sideMix[k]||{in:0,out:0}).in++ } }
+        if(srcBox&&srcBox.diamond){ item.srcSide=diamondSide(pts[0], srcBox); if(item.srcSide) mixOf(se.from+'|'+item.srcSide.ax+item.srcSide.sg).out++ }
+        if(tgtBox&&tgtBox.diamond){ item.tgtSide=diamondSide(pts[pts.length-1], tgtBox); if(item.tgtSide) mixOf(se.to+'|'+item.tgtSide.ax+item.tgtSide.sg).in++ }
         return item
       })
       drawList.push({ o, e, se, srcBox, tgtBox, secs })
@@ -353,7 +364,7 @@ window.renderFig = async function(spec){
       dd.secs.forEach(item=>{ if(item.pts.length>=5) simplifyOrtho(item, labs) })
     })
     // 2b) 依側別規則貼齊並繪製
-    const procSegsById={}   // 實際繪製之路徑點(含菱形貼齊與 ensureStub), 供 geom 輸出一致
+    const procSegsById=new Map()   // 實際繪製之路徑點(含菱形貼齊與 ensureStub), 供 geom 輸出一致
     drawList.forEach(dd=>{
       const o=dd.o, e=dd.e
       dd.secs.forEach(item=>{
@@ -361,14 +372,14 @@ window.renderFig = async function(spec){
         if(item.srcSide && pts.length >= 2) routeOutFromVertex(pts, item.srcSide)   // R1: 出永遠自該側頂點
         if(item.tgtSide && pts.length >= 2){
           // R2: 純進側匯「頂點」; 混合側依「半側」匯「斜邊中點」(進出不同點)
-          const m=sideMix[dd.se.to+'|'+item.tgtSide.ax+item.tgtSide.sg]
+          const m=sideMix.get(dd.se.to+'|'+item.tgtSide.ax+item.tgtSide.sg)
           const anchor=diamondInAnchor(dd.tgtBox, item.tgtSide, !!(m && m.out > 0), pts[pts.length-1])
           routeInToAnchor(pts, item.tgtSide, anchor)
         }
         // 分岔/匯入重排後清除共線折返: 頂點分岔之「接回原路第一轉折層」若跨過下一轉點, 會多走再折回疊出短勾, 併共線即塌縮為直接連線
         if(item.srcSide || item.tgtSide) mergeColl(pts)
         ensureStub(pts, 18, !!item.srcSide)
-        ;(procSegsById[e.id]=procSegsById[e.id]||[]).push(pts)
+        if(!procSegsById.has(e.id)) procSegsById.set(e.id,[]); procSegsById.get(e.id).push(pts)
         let d='M '+pts[0].x+' '+pts[0].y; for(let i=1;i<pts.length;i++) d+=' L '+pts[i].x+' '+pts[i].y
         const dash = (e.id && spec.edges.find(x=>x.id===e.id) && spec.edges.find(x=>x.id===e.id).dashed) ? ' stroke-dasharray="6 4"' : ''
         svg+='<path d="'+d+'" fill="none" stroke="'+EDGE_LINE+'" stroke-width="2"'+dash+'/>'
@@ -387,7 +398,7 @@ window.renderFig = async function(spec){
     nodesOut.forEach(o=>{
       const n=o.n
       if(n.items && n.items.length){ // 標題+項目框: 依序分層(框背景→標題背景→框線→分隔線→標題→items), 使框線置頂不被標題背景遮蔽、線寬完整
-        const headH=(size[n.id]&&size[n.id].headH)||26, r=7, sep=o.y+headH
+        const headH=(size.has(n.id)&&size.get(n.id).headH)||26, r=7, sep=o.y+headH
         const lis=n.items.map(it=>'<div style="white-space:nowrap">•&#160;'+esc(it)+'</div>').join('')
         svg+='<rect x="'+o.x+'" y="'+o.y+'" width="'+o.w+'" height="'+o.h+'" rx="'+r+'" fill="'+n.fill+'"/>'  // 1 框背景
         svg+='<path d="M '+(o.x+r)+' '+o.y+' H '+(o.x+o.w-r)+' A '+r+' '+r+' 0 0 1 '+(o.x+o.w)+' '+(o.y+r)+' V '+sep+' H '+o.x+' V '+(o.y+r)+' A '+r+' '+r+' 0 0 1 '+(o.x+r)+' '+o.y+' Z" fill="'+mix(n.fill,n.stroke,0.16)+'"/>'  // 2 標題背景(上圓角下平)
@@ -409,9 +420,9 @@ window.renderFig = async function(spec){
     // 幾何輸出(供 test 斷言: 存在性/包含/標題不溢出/重疊/A4比例/items框高); 不影響 SVG/PNG
     const geom = {
       W:W+PAD*2, H:H+PAD*2,
-      nodes: nodesOut.map(o=>({ id:o.n.id, x:o.x, y:o.y, w:o.w, h:o.h, parent:o.n.parent||null, kind:(o.n.items&&o.n.items.length)?'items':(o.n.diamond?'diamond':'box'), headH:(size[o.n.id]&&size[o.n.id].headH)||null })),
+      nodes: nodesOut.map(o=>({ id:o.n.id, x:o.x, y:o.y, w:o.w, h:o.h, parent:o.n.parent||null, kind:(o.n.items&&o.n.items.length)?'items':(o.n.diamond?'diamond':'box'), headH:(size.has(o.n.id)&&size.get(o.n.id).headH)||null })),
       groups: groupsOut.map(o=>({ id:o.g.id, x:o.x, y:o.y, w:o.w, h:o.h, depth:o.depth, parent:o.g.parent||null, labelW:(o.lbl&&o.lbl.width)||0 })),
-      edges: edgesOut.map(o=>({ id:o.e.id, segs: procSegsById[o.e.id]||[] }))
+      edges: edgesOut.map(o=>({ id:o.e.id, segs: procSegsById.get(o.e.id)||[] }))
     }
     return { ok:true, w:W+PAD*2, h:H+PAD*2, geom }
   } catch(e){ return { ok:false, err:String(e&&(e.stack||e.message)||e).slice(0,400) } }
@@ -425,7 +436,7 @@ async function renderFigPage(data) {
     try {
         const page = await browser.newPage({ deviceScaleFactor: 2 })
         await page.setContent(PAGE_HTML, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__ready, { timeout: 60000 }).catch(() => {})
+        await page.waitForFunction(() => window.__ready, null, { timeout: 60000 }).catch(() => {})
         await page.evaluate(() => document.fonts && document.fonts.ready)
         const res = await page.evaluate(s => window.renderFig(s), translate(data))
         if (!res.ok) throw new Error('p10 render failed: ' + res.err)

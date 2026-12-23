@@ -16,6 +16,7 @@
 
 - `cls === 'diamond'` → `id{"label"}`（菱形決策節點）
 - 其他所有 cls → `id["label"]`（矩形方框）
+- 標籤（節點、菱形、subgraph 標題、邊）一律加引號，並經 `common/mermaidText.mjs` 跳脫（`"` `#` `&` `<` `>` 反引號與反斜線等以實體寫法），照字面顯示；空字串以一個空白代之。
 - 色票由 `PALETTE[cls] || PALETTE.blue` 取得，每個出現過的 cls 各產生一行 `classDef`：
   - 群組容器（`isGroupCls` 判斷，即 cls 結尾為 `G` 或 `G2`）：`stroke-width:1.8px`
   - diamond：`stroke-width:1.6px`

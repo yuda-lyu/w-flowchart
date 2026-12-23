@@ -6,22 +6,23 @@
 import launchBrowser from '../common/launchBrowser.mjs'
 import { PALETTE, EDGE, FONT, colorOf } from '../common/palette.mjs'
 import { cdnScript, cdnStyle, cdnFetchText } from '../common/cdn.mjs'
+import { toScript } from '../common/toScript.mjs'
+import { safeIds } from '../common/safeIds.mjs'
 
 // @logicflow/core(js+css)+ dagre 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 
 // 正規化數據(dir/nodes/edges) → LF 內部結構: nodes 用 parent 表群組歸屬; edges 用 source/target/dashed。
 //   套色: 由 cls 查 PALETTE(group 類別自動為淺底容器); 形狀: diamond→決策菱形, 其餘→矩形; dir→dagre rankDir; kind:dashed→虛線。
-function translate(data) {
+function translate(raw) {
+    const data = safeIds(raw)
     const els = []
-    for (const nd of data.nodes) els.push({ id: nd.id, label: nd.label, cls: nd.cls || 'blue', parent: nd.group })
-    for (const ed of data.edges) els.push({ source: ed.from, target: ed.to, label: ed.label || '', dashed: ed.kind === 'dashed' })
+    for (const nd of data.nodes) els.push({ id: nd.id, label: nd.label, cls: nd.cls, parent: nd.group })
+    for (const ed of data.edges) els.push({ source: ed.from, target: ed.to, label: ed.label, dashed: ed.kind === 'dashed' })
     return { rankDir: data.dir, els }
 }
 
 // 由標準色票 PALETTE 攤平成 { cls: {fill,stroke,text} } 供瀏覽器端套用(group 類別亦取同三欄, 其淺底由 isGroup 旗標控制透明度)。
 const PAL = Object.fromEntries(Object.entries(PALETTE).map(([cls, p]) => [cls, { fill: p.fill, stroke: p.stroke, text: p.text }]))
-const PAL_JSON = JSON.stringify(PAL)
-const EDGE_JSON = JSON.stringify(EDGE)
 
 const html = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 ${cdnStyle('logicflow-css')}
@@ -36,10 +37,10 @@ ${cdnScript('dagre')}
 </head><body>
 <div id="app"></div>
 <script>
-var PAL = ${PAL_JSON}
-var EDGE = ${EDGE_JSON}
-var FONT = ${JSON.stringify(`14px ${FONT}`)}              // canvas 量測用之 font 短語
-var FONT_FAMILY = ${JSON.stringify(FONT)}                  // 純 font-family(供 SVG text 明確指定, 字型全覆蓋)
+var PAL = ${toScript(PAL)}
+var EDGE = ${toScript(EDGE)}
+var FONT = ${toScript(`14px ${FONT}`)}              // canvas 量測用之 font 短語
+var FONT_FAMILY = ${toScript(FONT)}                  // 純 font-family(供 SVG text 明確指定, 字型全覆蓋)
 
 // ---- 通用版面常數(非逐圖; 皆為與內容無關之全域預設) ----
 var FONT_SIZE = 14, LINE_H = 22                 // 節點字級 / 行高
@@ -111,15 +112,22 @@ function overlap(a, b){
   return { ix: ix, iy: iy }
 }
 
+// 群組 id 之走訪順序: 整數字串鍵由小到大排前, 其餘依加入序(同物件鍵之列舉順序; 順序影響 dagre 排版結果)
+function keyOrder(ids){
+  var isIndex = function(k){ return /^(0|[1-9][0-9]*)$/.test(k) && Number(k) < 4294967295 }
+  return ids.filter(isIndex).sort(function(a,b){ return a-b }).concat(ids.filter(function(k){ return !isIndex(k) }))
+}
+
 // ---- 解析 fig 為內部結構 + 量測尺寸(只做一次, 不隨間距改變) ----
+//   以節點 id 查表一律用 Map/Set(id 由使用端給, 一般物件之鍵會撞到原型鏈)
 function prepare(fig){
   var els = fig.els
   var nodes = els.filter(function(x){ return !('source' in x) })
   var edges = els.filter(function(x){ return ('source' in x) })
-  var byId = {}; nodes.forEach(function(nd){ byId[nd.id] = nd })
-  var groupIds = {}; nodes.forEach(function(nd){ if (nd.parent) groupIds[nd.parent] = true })
+  var byId = new Map(); nodes.forEach(function(nd){ byId.set(nd.id, nd) })
+  var groupIds = new Set(keyOrder(nodes.filter(function(nd){ return nd.parent }).map(function(nd){ return nd.parent })))
   nodes.forEach(function(nd){
-    if (groupIds[nd.id]) return
+    if (groupIds.has(nd.id)) return
     var sz = sizeOf(nd.label, nd.cls === 'diamond')
     nd._w = sz.w; nd._h = sz.h; nd._text = sz.text
   })
@@ -132,22 +140,22 @@ function layout(P, nodeSep, rankSep){
   var g = new dagre.graphlib.Graph({ compound:true })
   g.setGraph({ rankdir: P.rankDir, nodesep: nodeSep, ranksep: rankSep, marginx: MARGIN, marginy: MARGIN })
   g.setDefaultEdgeLabel(function(){ return {} })
-  Object.keys(groupIds).forEach(function(gid){ g.setNode(gid, { label: gid }) })
-  Object.keys(groupIds).forEach(function(gid){
-    var gp = byId[gid] && byId[gid].parent
-    if (gp && groupIds[gp]) g.setParent(gid, gp)
+  groupIds.forEach(function(gid){ g.setNode(gid, { label: gid }) })
+  groupIds.forEach(function(gid){
+    var gp = byId.get(gid).parent
+    if (gp && groupIds.has(gp)) g.setParent(gid, gp)
   })
   nodes.forEach(function(nd){
-    if (groupIds[nd.id]) return
+    if (groupIds.has(nd.id)) return
     g.setNode(nd.id, { width: nd._w, height: nd._h })
     if (nd.parent) g.setParent(nd.id, nd.parent)
   })
   function repLeaf(gid){
-    var c = nodes.filter(function(x){ return x.parent === gid && !groupIds[x.id] })
+    var c = nodes.filter(function(x){ return x.parent === gid && !groupIds.has(x.id) })
     return c.length ? c[0].id : null
   }
   edges.forEach(function(ed){
-    var sG = groupIds[ed.source], tG = groupIds[ed.target]
+    var sG = groupIds.has(ed.source), tG = groupIds.has(ed.target)
     if (!sG && !tG){ g.setEdge(ed.source, ed.target); return }
     var s = sG ? repLeaf(ed.source) : ed.source
     var t = tG ? repLeaf(ed.target) : ed.target
@@ -158,41 +166,41 @@ function layout(P, nodeSep, rankSep){
   // leaf 節點座標
   var lfNodes = []
   nodes.forEach(function(nd){
-    if (groupIds[nd.id]) return
+    if (groupIds.has(nd.id)) return
     var p = g.node(nd.id)
     var pal = PAL[nd.cls] || PAL.blue
     var type = nd.cls === 'diamond' ? 'diamond' : 'rect'
     lfNodes.push({ id: nd.id, type: type, x: Math.round(p.x), y: Math.round(p.y), text: nd._text, _pal: pal, _w: nd._w, _h: nd._h })
   })
   // 群組容器框(dagre cluster bbox)
-  function depth(gid){ var d=0,p=byId[gid]&&byId[gid].parent; while(p){ d++; p=byId[p]&&byId[p].parent } return d }
+  function depth(gid){ var d=0,p=byId.get(gid).parent; while(p){ d++; p=byId.get(p).parent } return d }
   var lfGroupNodes = []
-  Object.keys(groupIds).sort(function(a,b){ return depth(a)-depth(b) }).forEach(function(gid){
+  Array.from(groupIds).sort(function(a,b){ return depth(a)-depth(b) }).forEach(function(gid){
     var gn = g.node(gid)
-    var pal = PAL[byId[gid].cls] || PAL.blue
+    var pal = PAL[byId.get(gid).cls] || PAL.blue
     // 群組標題帶為固定高(GROUP_TITLE), label 內 \\n 降級為空格(兩行標題會壓到成員節點)
-    lfGroupNodes.push({ id: gid, label: String(byId[gid].label).replace(/\\n/g, ' '), _pal: pal,
+    lfGroupNodes.push({ id: gid, label: byId.get(gid).label.replace(/\\n/g, ' '), _pal: pal,
       x: Math.round(gn.x), y: Math.round(gn.y), _w: Math.round(gn.width), _h: Math.round(gn.height) })
   })
 
   // 幾何查詢
-  var geo = {}
-  lfNodes.forEach(function(nd){ geo[nd.id]={ x:nd.x, y:nd.y, w:nd._w, h:nd._h } })
-  lfGroupNodes.forEach(function(b){ geo[b.id]={ x:b.x, y:b.y, w:b._w, h:b._h } })
-  var parentBox = {}
-  nodes.forEach(function(nd){ if (nd.parent && geo[nd.parent]) parentBox[nd.id] = geo[nd.parent] })
-  function inGroup(id){ return !!parentBox[id] }
+  var geo = new Map()
+  lfNodes.forEach(function(nd){ geo.set(nd.id, { x:nd.x, y:nd.y, w:nd._w, h:nd._h }) })
+  lfGroupNodes.forEach(function(b){ geo.set(b.id, { x:b.x, y:b.y, w:b._w, h:b._h }) })
+  var parentBox = new Map()
+  nodes.forEach(function(nd){ if (nd.parent && geo.has(nd.parent)) parentBox.set(nd.id, geo.get(nd.parent)) })
+  function inGroup(id){ return parentBox.has(id) }
 
   // 跨界邊標籤座標(落在外部節點與群組框之間淨空)
   function labelPos(ed){
     if (!ed.label) return null
-    var sIn = inGroup(ed.source) || groupIds[ed.source]
-    var tIn = inGroup(ed.target) || groupIds[ed.target]
+    var sIn = inGroup(ed.source) || groupIds.has(ed.source)
+    var tIn = inGroup(ed.target) || groupIds.has(ed.target)
     var outId = null, inId = null
     if (sIn && !tIn){ inId=ed.source; outId=ed.target }
     else if (!sIn && tIn){ outId=ed.source; inId=ed.target }
     else {
-      var s = geo[ed.source], t = geo[ed.target]
+      var s = geo.get(ed.source), t = geo.get(ed.target)
       if (!s || !t) return null
       var mx = (s.x+t.x)/2, my = (s.y+t.y)/2
       var hit = null
@@ -202,8 +210,8 @@ function layout(P, nodeSep, rankSep){
       if (!hit) return null
       return { x: Math.round(hit.x - hit._w/2 - LABEL_GAP), y: Math.round(my) }
     }
-    var o = geo[outId], box = parentBox[inId] || geo[inId]
-    var tgt = geo[ed.target] || geo[inId]
+    var o = geo.get(outId), box = parentBox.get(inId) || geo.get(inId)
+    var tgt = geo.get(ed.target) || geo.get(inId)
     if (!o || !box || !tgt) return null
     var bias = LABEL_BIAS, obias = 1 - LABEL_BIAS
     if (P.rankDir === 'LR'){
@@ -224,12 +232,15 @@ function layout(P, nodeSep, rankSep){
   edges.forEach(function(ed, i){
     var lp = labelPos(ed)
     var txt = ed.label ? (lp ? { value: ed.label, x: lp.x, y: lp.y } : ed.label) : ''
-    lfEdges.push({ id:'e'+i, sourceNodeId: ed.source, targetNodeId: ed.target, text: txt, _dashed: ed.dashed })
+    // LogicFlow 之節點與邊共用以 id 查元素(節點優先), 邊 id 撞到使用端節點 id 時改名
+    var eid = 'e'+i
+    while (byId.has(eid)) eid = '_' + eid
+    lfEdges.push({ id: eid, sourceNodeId: ed.source, targetNodeId: ed.target, text: txt, _dashed: ed.dashed })
     if (ed.label){
       // 標籤未指定座標時, 取兩端中點估其位置(供偵測)
       var lx, ly
       if (lp){ lx = lp.x; ly = lp.y }
-      else { var s=geo[ed.source], t=geo[ed.target]; if(!s||!t) return; lx=(s.x+t.x)/2; ly=(s.y+t.y)/2 }
+      else { var s=geo.get(ed.source), t=geo.get(ed.target); if(!s||!t) return; lx=(s.x+t.x)/2; ly=(s.y+t.y)/2 }
       var lw = measure(ed.label, FONT) + 14, lh = LINE_H
       labelBoxes.push({ x: lx, y: ly, w: lw, h: lh, _label: true })
     }
@@ -244,7 +255,7 @@ function layout(P, nodeSep, rankSep){
 function detect(L){
   var byId = L.byId
   // 取某 leaf/group 的祖先群組鏈(含自身), 用於排除「容器內含其成員」的合法重疊
-  function ancestors(id){ var arr=[id], p=byId[id]&&byId[id].parent; while(p){ arr.push(p); p=byId[p]&&byId[p].parent } return arr }
+  function ancestors(id){ var arr=[id], p=byId.get(id).parent; while(p){ arr.push(p); p=byId.get(p).parent } return arr }
   // 判 a 是否為 b 之祖先或同一(容器包含成員 → 非碰撞)
   function related(idA, idB){
     var ca = ancestors(idA), cb = ancestors(idB)
@@ -402,7 +413,7 @@ async function renderToReadyPage(data) {
         page.on('pageerror', e => errs.push(e.message))
         page.on('console', m => { if (m.type() === 'error') errs.push('console:' + m.text()) })
         await page.setContent(html, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__ready, { timeout: 30000 }).catch(() => {})
+        await page.waitForFunction(() => window.__ready, null, { timeout: 30000 }).catch(() => {})
         await page.evaluate(() => document.fonts && document.fonts.ready)
         const fig = translate(data)
         const res = await page.evaluate((fig) => window.renderFig(fig), fig)

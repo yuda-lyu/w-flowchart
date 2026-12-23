@@ -17,7 +17,7 @@
 `gen.mjs` 的 `translate(data)` 將標準數據格式轉為 `page9.html` 的 `renderFig spec`：
 
 1. **節點對映**：遍歷 `data.nodes`，每個節點輸出 `{ id, label, kind }`。
-   - `kind` 直接取自 `n.cls`（cls 即為色票 key，如 `blue`、`diamond`、`blueG`）。
+   - `kind` 直接取自 `n.cls`（cls 即為色票 key，如 `blue`、`diamond`、`blueG`）；與 `Object.prototype` 成員同名之 id 先改名（`common/safeIds.mjs`）。
    - 若節點有 `n.group`，則輸出 `parent: n.group`，作為 dagre compound 的子→容器歸屬。
    - 標籤**不預折**，原樣傳入 `label`；折行完全交由 `page9.html` 的 `measure`/`Label` 以 `max-width` + `overflow-wrap:break-word` 於量測與渲染 div 內自然斷行（中文於字間斷行、英數 token 於空白/標點斷，不會攔腰斷字）。
    - 群組容器（`kind` 結尾為 `G`/`G2`）由 `page9.html` 內 `layoutDagreCompound` 之 `isGrp = n => /G2?$/.test(n.kind || '')` 判斷，非於 `translate()` 階段標記。
@@ -26,7 +26,7 @@
    - 若有 `e.label` 則附帶 `l: e.label`。
    - 若 `e.kind === 'dashed'` 則附帶 `dashed: true`，頁內渲染為橘色虛線（`strokeDasharray: '6 4'`，顏色 `#c46e1a`），否則為深灰實線（`#44505a`）。
 
-3. **方向對映**：`layout: 'dagrec'` 固定使用 compound dagre 佈局；`rankDir: data.dir || 'TB'` 將數據的 `dir` 欄位直接映射為 dagre 的 `rankdir`（如 `LR` 為左→右，`TB` 為上→下）。
+3. **方向對映**：`layout: 'dagrec'` 固定使用 compound dagre 佈局；`rankDir: data.dir` 將數據的 `dir` 欄位（入口已正規化為 `TB` 或 `LR`）直接映射為 dagre 的 `rankdir`（如 `LR` 為左→右，`TB` 為上→下）。
 
 4. **節點形狀**：
    - `kind === 'diamond'`：渲染為 `DiamondNode`，以旋轉 45° 的 div 實作菱形外框，填色 `#fcf0e2`、框色 `#c46e1a`，尺寸由對角線方框計算（見自動化機制）。

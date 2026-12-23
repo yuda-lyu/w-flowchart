@@ -8,6 +8,7 @@
 // @terrastruct/d2 與 sharp 為本產線專屬重依賴, 於函式內動態載入(延遲載入):
 //   模組層載入會令「僅用其他產線」的使用者也付出載入成本, 且 d2 上游缺陷會連帶影響其他產線
 import { colorOf, isGroupCls } from '../common/palette.mjs'
+import { createQid } from '../common/qid.mjs'
 
 // ── 字型注入 ────────────────────────────────────────────────────────────────
 const FONT_FAMILY = `"Microsoft JhengHei","Microsoft YaHei",sans-serif`
@@ -16,8 +17,10 @@ function injectFont(svg) {
     // 全圖中文字型統一: 將 SVG 內所有 font-family 宣告(CSS rule 與屬性值)一律改成 Microsoft JhengHei。
     //   僅靠 text{} CSS 蓋不過 D2 對粗體/容器標題等所用 class(如 .text-bold)之字型(class 特異度較高),
     //   故直接覆寫所有 font-family 值, 再加 !important 覆寫保險。
-    svg = svg.replace(/font-family\s*:\s*[^;}<]+/gi, `font-family:${FONT_FAMILY}`)
-    svg = svg.replace(/font-family\s*=\s*"[^"]*"/gi, `font-family="${FONT_FAMILY}"`)
+    //   只改標記與 <style> 區塊, 不改文字節點(標籤文字含 "font-family:" 者照原樣)
+    svg = svg.replace(/<style\b[\s\S]*?<\/style>|<[^>]*>/g, (m) => m
+        .replace(/font-family\s*:\s*[^;}<]+/gi, `font-family:${FONT_FAMILY}`)
+        .replace(/font-family\s*=\s*"[^"]*"/gi, `font-family="${FONT_FAMILY}"`))
     const idx = svg.indexOf('<style')
     if (idx >= 0) return svg.slice(0, idx) + FONT_OVERRIDE + svg.slice(idx)
     const p = svg.indexOf('>')
@@ -48,8 +51,8 @@ function injectEdgeLabelHalo(svg) {
     return svg.slice(0, p + 1) + EDGE_HALO_STYLE + svg.slice(p + 1)
 }
 
-// ── D2 escape：$ 需轉義以避免 D2 變數展開; 字面換行轉 \n 逸出序列(D2 雙引號字串不允許字面換行) ──
-const esc = (s) => String(s).replace(/\$/g, '\\$').replace(/\n/g, '\\n')
+// ── D2 escape(雙引號字串): \ 與 " 先跳脫; $ 避免 D2 變數展開; 字面換行轉 \n 逸出序列(D2 雙引號字串不允許字面換行) ──
+const esc = (s) => s.replace(/[\\"$]/g, '\\$&').replace(/\n/g, '\\n')
 
 // ── D2 方向映射：標準數據 dir → D2 direction 關鍵字 ─────────────────────────
 const DIR_MAP = { TB: 'down', LR: 'right', BT: 'up', RL: 'left' }
@@ -73,14 +76,14 @@ function qualifiedId(nodeId, parentMap, qid) {
     let cur = nodeId
     while (cur) {
         parts.unshift(cur)
-        cur = parentMap[cur]
+        cur = parentMap.get(cur)
     }
     return parts.map(qid).join('.')
 }
 
 // ── 遞迴產生 D2 區塊：容器（群組）巢狀展開 ────────────────────────────────────
-// childrenMap: parentId → [node, ...]
-// parentMap: nodeId → parentId | undefined
+// childrenMap: Map parentId → [node, ...]
+// parentMap: Map nodeId → parentId
 function renderNode(nd, childrenMap, parentMap, dataDir, indent, qid) {
     const pad = ' '.repeat(indent)
     const isGroup = isGroupCls(nd.cls)
@@ -90,9 +93,9 @@ function renderNode(nd, childrenMap, parentMap, dataDir, indent, qid) {
         // 群組容器：開 block，在內部設 direction + style，再遞迴展開子節點
         lines.push(`${pad}${qid(nd.id)}: "${esc(nd.label)}" {`)
         // 若群組本身有子節點，為其設定方向（延用圖的頂層方向）
-        const kids = childrenMap[nd.id] || []
+        const kids = childrenMap.get(nd.id) || []
         if (kids.length > 0) {
-            lines.push(`${pad}  direction: ${DIR_MAP[dataDir] || 'down'}`)
+            lines.push(`${pad}  direction: ${DIR_MAP[dataDir]}`)
         }
         for (const sl of styLines(nd.cls, true)) {
             lines.push(`${pad}${sl}`)
@@ -116,28 +119,16 @@ function renderNode(nd, childrenMap, parentMap, dataDir, indent, qid) {
 // ── translate：標準數據 → D2 DSL 字串 ─────────────────────────────────────────
 // 邊一律在頂層宣告，跨群組時用完整路徑（parent.child）讓 D2 正確解析。
 function translate(data) {
-    // D2 保留字(top/left/right/bottom/style/label/shape/near/width/height 等)不可作識別子 → id 一律加前綴消歧
-    //   僅影響 DSL 內部識別(顯示文字仍用 label); 不同原 id 淨化後若同名, 以序號區隔避免節點被合併
-    const used = new Set()
-    const qidMap = {}
-    const qid = (id) => {
-        if (qidMap[id]) return qidMap[id]
-        const base = 'n_' + String(id).replace(/[^A-Za-z0-9_]/g, '_')
-        let q = base, k = 2
-        while (used.has(q)) q = base + '_' + (k++)
-        used.add(q)
-        qidMap[id] = q
-        return q
-    }
+    const qid = createQid() // D2 保留字(top/left/style/label/shape 等)不可作識別子 → 一律加前綴消歧
 
     // 建立 parentMap（nodeId → parentId） 與 childrenMap（parentId → [node]）
-    const parentMap = {}
-    const childrenMap = {}
+    const parentMap = new Map()
+    const childrenMap = new Map()
     for (const nd of data.nodes) {
         if (nd.group) {
-            parentMap[nd.id] = nd.group
-            if (!childrenMap[nd.group]) childrenMap[nd.group] = []
-            childrenMap[nd.group].push(nd)
+            parentMap.set(nd.id, nd.group)
+            if (!childrenMap.has(nd.group)) childrenMap.set(nd.group, [])
+            childrenMap.get(nd.group).push(nd)
         }
     }
 
@@ -147,7 +138,7 @@ function translate(data) {
     const blocks = []
 
     // 全域方向
-    blocks.push(`direction: ${DIR_MAP[data.dir] || 'down'}`)
+    blocks.push(`direction: ${DIR_MAP[data.dir]}`)
 
     // 頂層節點（含群組容器）
     for (const nd of topNodes) {
@@ -172,7 +163,7 @@ function translate(data) {
 const baseOpt = { layout: 'dagre', pad: 40, themeID: 0 }
 
 // ── 單張渲染核心：正規化繪圖數據 → 後處理完成之 SVG 字串 ──────────────────────
-// data 結構同 FIGURES[n].data（{ dir, nodes, edges }），caller 須先做 label 衍生。
+// data 為入口 normalize.mjs 之輸出（{ dir, nodes, edges }）。
 // D2 建構時即起常駐 worker 且無公開關閉 API（worker 為 node worker_threads 實例），
 // 若掛在模組層, 光 import 本檔就會令 caller 程序無法自然結束；故逐次建立並於 finally terminate。
 async function d2Svg(data) {

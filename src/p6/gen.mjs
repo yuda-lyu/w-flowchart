@@ -13,6 +13,7 @@
 import launchBrowser from '../common/launchBrowser.mjs'
 import { colorOf, isGroupCls, EDGE, FONT } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
+import { safeIds } from '../common/safeIds.mjs'
 
 // G6 v5 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 // genSvg 專用:@antv/g-svg renderer(取代預設 canvas renderer, 產出 SVG DOM)。
@@ -49,19 +50,22 @@ function measure(label) {
 //   其餘節點 → nodes(type rect/diamond 依 palette.shape; combo=所屬容器; 樣式依 cls)
 //   邊 → polyline; kind:dashed → lineDash;
 //   邊標籤 → 背景框透明(labelBackground:false, 不遮轉折線)+ 白色光暈描邊(labelStroke/labelLineWidth/labelPaintOrder:'stroke')
-function translate(data) {
+function translate(raw) {
+    const data = safeIds(raw)
     const nodes = []
     const combos = []
     // G6 v5 不接受以 combo id 當邊端點; 建「容器 → 代表葉節點」對照, 將指向容器的邊改接其代表成員。
     //   通用化舊版「層級邊改走成員節點(fe1→if1)」的手法:取容器內數據序第一個「可達」葉節點為代表;
     //   容器內可能只有子容器(深巢狀), 故須遞迴下鑽, 不能只看直屬成員。
     const comboIds = new Set(data.nodes.filter(nd => isGroupCls(nd.cls)).map(nd => nd.id))
-    const childrenOf = {}
+    const childrenOf = new Map()
     for (const nd of data.nodes) {
-        if (nd.group) (childrenOf[nd.group] = childrenOf[nd.group] || []).push(nd)
+        if (!nd.group) continue
+        if (!childrenOf.has(nd.group)) childrenOf.set(nd.group, [])
+        childrenOf.get(nd.group).push(nd)
     }
     const firstLeaf = (cid) => {
-        for (const ch of (childrenOf[cid] || [])) {
+        for (const ch of (childrenOf.get(cid) || [])) {
             if (!isGroupCls(ch.cls)) return ch.id
             const r = firstLeaf(ch.id)
             if (r) return r
@@ -114,7 +118,7 @@ function translate(data) {
                 lineWidth: 2.2, endArrow: true,
                 stroke: dashed ? colorOf('orange').stroke : EDGE.line,
                 lineDash: dashed ? [7, 5] : undefined,
-                labelText: ed.label || '',
+                labelText: ed.label,
                 labelFontFamily: FONT, labelFontSize: 12.5, labelFill: EDGE.text,
                 // 背景框透明(不遮轉折線)+ 文字白色光暈描邊(paint-order:stroke 使白邊在文字之後繪, 形成光暈)
                 labelBackground: false,
@@ -167,7 +171,7 @@ window.snap = async function(){
 window.__ready=true
 </script></body></html>`
 
-// 單張渲染:給定單份正規化繪圖數據(結構同 FIGURES[n].data, caller 已先做 label 衍生)→ PNG Buffer。
+// 單張渲染:給定單份正規化繪圖數據(入口 normalize.mjs 之輸出)→ PNG Buffer。
 //   供其他程式 import 呼叫, 不落地寫檔。沿用批次流程完全相同之 translate/render/擷圖邏輯
 //   (window.renderFig 排版渲染 + window.snap 之 toDataURL overall 裁切擷圖), 僅將輸出由寫檔改為
 //   回傳 Buffer, 故視覺輸出(含裁切範圍)與批次流程逐圖產出完全一致。
@@ -179,7 +183,7 @@ export async function genPng(data, opt = {}) {
         page.on('pageerror', e => errs.push(e.message))
         page.on('console', m => { if (m.type() === 'error') errs.push('c:' + m.text()) })
         await page.setContent(html, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__ready, { timeout: 60000 }).catch(() => {})
+        await page.waitForFunction(() => window.__ready, null, { timeout: 60000 }).catch(() => {})
         await page.evaluate(() => document.fonts && document.fonts.ready)
         const g = translate(data)
         const r = await page.evaluate(([gg, rd, ns, rs, cv, ft, cz, ez]) => window.renderFig(gg, rd, ns, rs, cv, ft, cz, ez),
@@ -261,6 +265,10 @@ window.snapSvg = async function(){
 window.__readySvg=true
 </script></body></html>`
 
+// g-svg 2.1.1 之文字跳脫以字元類 [&|<|>|"|'] 比對, 直線 '|' 落入單引號分支而顯示成 '; SVG 版以佔位字代入再換回
+const PIPE = String.fromCharCode(0xE002)
+const holdPipe = (o) => ({ ...o, label: o.label.replaceAll('|', PIPE) })
+
 // 單張渲染:同 genPng 之輸入(單份正規化繪圖數據), 回傳 SVG 字串(緊裁切範圍對齊 genPng 之 toDataURL overall)。
 //   獨立頁面/renderer 流程(見上), genPng 之 canvas 渲染行為不受影響。
 export async function genSvg(data, opt = {}) {
@@ -271,15 +279,15 @@ export async function genSvg(data, opt = {}) {
         page.on('pageerror', e => errs.push(e.message))
         page.on('console', m => { if (m.type() === 'error') errs.push('c:' + m.text()) })
         await page.setContent(htmlSvg, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__readySvg, { timeout: 60000 }).catch(() => {})
+        await page.waitForFunction(() => window.__readySvg, null, { timeout: 60000 }).catch(() => {})
         await page.evaluate(() => document.fonts && document.fonts.ready)
-        const g = translate(data)
+        const g = translate({ ...data, nodes: data.nodes.map(holdPipe), edges: data.edges.map(holdPipe) })
         const r = await page.evaluate(([gg, rd, ns, rs, cv, ft, cz, ez]) => window.renderFigSvg(gg, rd, ns, rs, cv, ft, cz, ez),
             [g, data.dir, NODESEP, RANKSEP, CANVAS, FONT, COMBO_Z, EDGE_Z])
         if (!r.ok) throw new Error('renderFigSvg failed :: ' + String(r.err).split('\n')[0])
         const res = await page.evaluate(() => window.snapSvg())
         if (!res.ok) throw new Error('snapSvg failed :: ' + res.err)
-        return res.svg
+        return res.svg.replaceAll(PIPE, '|')
     } finally {
         await browser.close()
     }

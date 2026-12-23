@@ -3,8 +3,11 @@
 //   版面通用化: dir 取自 data.dir; 子群組方向自動取補方向; classDef/顏色取自 palette;
 //   無逐圖魔術數字, ELK 全自動排版。
 import launchBrowser from '../common/launchBrowser.mjs'
-import { PALETTE, isGroupCls } from '../common/palette.mjs'
+import { isGroupCls, colorOf } from '../common/palette.mjs'
 import { cdnUrl } from '../common/cdn.mjs'
+import { createQid } from '../common/qid.mjs'
+import { mermaidText } from '../common/mermaidText.mjs'
+import { toScript } from '../common/toScript.mjs'
 
 // mermaid@11 與 layout-elk 為 chunk 式 ESM, 由 jsDelivr CDN 以 import() 動態載入(免安裝; 版本鎖定見 common/cdn.mjs)
 //   (相對 chunk import 由 jsDelivr 循同 origin 自動解析)
@@ -21,31 +24,18 @@ const FM = `---\nconfig:\n  layout: elk\n---\n`
 //   6. edges: dashed → -.->, solid → -->; 有 label → |"label"| 插入
 //   7. classDef: 對每個出現的 cls 從 palette 取色, 統一輸出; class 行將同 cls 節點合併
 export function translate(data) {
-    const dir = data.dir || 'TB'
+    const { dir } = data
     const innerDir = dir === 'TB' ? 'LR' : 'TB'
-
-    // mermaid 保留字(end/click/style/class/subgraph/direction 等)不可作節點 id → 一律加前綴消歧
-    //   僅影響 DSL 內部識別(顯示文字仍用 label); 不同原 id 淨化後若同名, 以序號區隔避免節點被合併
-    const used = new Set()
-    const qidMap = {}
-    const qid = (id) => {
-        if (qidMap[id]) return qidMap[id]
-        const base = 'n_' + String(id).replace(/[^A-Za-z0-9_]/g, '_')
-        let q = base, k = 2
-        while (used.has(q)) q = base + '_' + (k++)
-        used.add(q)
-        qidMap[id] = q
-        return q
-    }
+    const qid = createQid()
 
     // 建立 group → children 映射(children 依 nodes 原序)
-    const childrenOf = {}  // groupId → [nodeId]
-    const nodeById = {}
+    const childrenOf = new Map() // groupId → [nodeId]
+    const nodeById = new Map()
     for (const nd of data.nodes) {
-        nodeById[nd.id] = nd
+        nodeById.set(nd.id, nd)
         if (nd.group) {
-            if (!childrenOf[nd.group]) childrenOf[nd.group] = []
-            childrenOf[nd.group].push(nd.id)
+            if (!childrenOf.has(nd.group)) childrenOf.set(nd.group, [])
+            childrenOf.get(nd.group).push(nd.id)
         }
     }
 
@@ -58,15 +48,15 @@ export function translate(data) {
     function renderNode(nd, indent) {
         const sp = '  '.repeat(indent)
         if (isGroupCls(nd.cls)) {
-            lines.push(`${sp}subgraph ${qid(nd.id)}["${nd.label}"]`)
+            lines.push(`${sp}subgraph ${qid(nd.id)}["${mermaidText(nd.label)}"]`)
             lines.push(`${sp}  direction ${innerDir}`)
-            const kids = childrenOf[nd.id] || []
-            for (const cid of kids) renderNode(nodeById[cid], indent + 1)
+            const kids = childrenOf.get(nd.id) || []
+            for (const cid of kids) renderNode(nodeById.get(cid), indent + 1)
             lines.push(`${sp}end`)
         } else {
             const shape = nd.cls === 'diamond'
-                ? `{${nd.label}}`
-                : `["${nd.label}"]`
+                ? `{"${mermaidText(nd.label)}"}`
+                : `["${mermaidText(nd.label)}"]`
             lines.push(`${sp}${qid(nd.id)}${shape}`)
         }
     }
@@ -77,26 +67,26 @@ export function translate(data) {
     // edges
     for (const ed of data.edges) {
         const arrow = ed.kind === 'dashed' ? '-.->' : '-->'
-        const lbl = ed.label ? `|"${ed.label}"|` : ''
+        const lbl = ed.label ? `|"${mermaidText(ed.label)}"|` : ''
         lines.push(`  ${qid(ed.from)} ${arrow}${lbl} ${qid(ed.to)}`)
     }
 
     // classDef: 蒐集所有出現的 cls, 從 palette 取色
     const clsSet = new Set(data.nodes.map(nd => nd.cls))
-    const clsByNodes = {}  // cls → [id]
+    const clsByNodes = new Map() // cls → [id]
     for (const nd of data.nodes) {
-        if (!clsByNodes[nd.cls]) clsByNodes[nd.cls] = []
-        clsByNodes[nd.cls].push(nd.id)
+        if (!clsByNodes.has(nd.cls)) clsByNodes.set(nd.cls, [])
+        clsByNodes.get(nd.cls).push(nd.id)
     }
     for (const cls of clsSet) {
-        const p = PALETTE[cls] || PALETTE.blue
+        const p = colorOf(cls)
         const fillColor = p.fill
         const strokeColor = p.stroke
         const textColor = p.text
         const sw = isGroupCls(cls) ? '1.5px' : '1.5px'
         lines.push(`  classDef ${cls} fill:${fillColor},stroke:${strokeColor},stroke-width:${sw},color:${textColor};`)
     }
-    for (const [cls, ids] of Object.entries(clsByNodes)) {
+    for (const [cls, ids] of clsByNodes) {
         lines.push(`  class ${ids.map(qid).join(',')} ${cls};`)
     }
 
@@ -138,8 +128,8 @@ const setup = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <div id="box" style="display:inline-block;padding:24px"></div>
 <script type="module">
 try {
-  const mermaid = (await import('${cdnUrl('mermaid11-esm')}')).default
-  const elk = (await import('${cdnUrl('layout-elk-esm')}')).default
+  const mermaid = (await import(${toScript(cdnUrl('mermaid11-esm'))})).default
+  const elk = (await import(${toScript(cdnUrl('layout-elk-esm'))})).default
   mermaid.registerLayoutLoaders(elk)
   mermaid.initialize({ startOnLoad:false, theme:'base', flowchart:{ useMaxWidth:false }, themeVariables:{ fontFamily:"'微軟正黑體','Microsoft JhengHei',sans-serif", fontSize:'17px', primaryColor:'#eef4fb', primaryBorderColor:'#3f6fb0', lineColor:'#44505a', primaryTextColor:'#1c2b36' } })
   window.renderFig = async (code, idx) => {
@@ -189,14 +179,14 @@ try {
 </script></body></html>`
 
 // 渲染單張至就緒頁面(renderFig 完成); caller 負責 close browser
-// data: 正規化繪圖數據 { dir, nodes, edges }(caller 已先做 label 衍生)
+// data: 正規化繪圖數據 { dir, nodes, edges }(入口 normalize.mjs 之輸出)
 async function renderFigPage(data) {
     const code = FM + translate(data)
     const browser = await launchBrowser()
     try {
         const page = await browser.newPage({ deviceScaleFactor: 2 })
         await page.setContent(setup, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__ready || window.__setupErr, { timeout: 90000 }).catch(() => {})
+        await page.waitForFunction(() => window.__ready || window.__setupErr, null, { timeout: 90000 }).catch(() => {})
         const setupErr = await page.evaluate(() => window.__setupErr)
         if (setupErr) throw new Error(setupErr)
         const r = await page.evaluate(([c, idx]) => window.renderFig(c, idx), [code, 0])
@@ -220,7 +210,7 @@ export async function genPng(data, opt = {}) {
     }
 }
 
-// 單張渲染 → SVG 字串(#box 內後處理完成之 SVG; &nbsp; 正規化為 &#160; 使其為合法 standalone SVG)
+// 單張渲染 → SVG 字串(#box 內後處理完成之 SVG; &nbsp; 正規化為 &#160;、<br> 為 <br/> 使其為合法 standalone SVG)
 //   頁面 <head><style> 之視覺修正 CSS(邊標籤透明底/光暈/字型覆蓋)序列化後會遺失 → 內嵌進 SVG 根使其 standalone
 export async function genSvg(data, opt = {}) {
     const { browser, page } = await renderFigPage(data)
@@ -234,7 +224,7 @@ export async function genSvg(data, opt = {}) {
             const out = document.getElementById('box').innerHTML
             st.remove()
             return out
-        })).replace(/&nbsp;/g, '&#160;').trim()
+        })).replace(/&nbsp;/g, '&#160;').replace(/<br>/g, '<br/>').trim()
     } finally {
         await browser.close()
     }

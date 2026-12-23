@@ -16,6 +16,7 @@
 import launchBrowser from '../common/launchBrowser.mjs'
 import { PALETTE, EDGE } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
+import { toScript } from '../common/toScript.mjs'
 
 // nomnoml(與其相依 graphre)由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 //   nomnoml UMD 依賴全域 graphre, 故 graphre 先載
@@ -44,7 +45,14 @@ function classifier(cls) {
     return `<${clsAlias(cls)}>`
 }
 
-// 把正規化數據轉成 nomnoml DSL 字串
+// 字面顯示: nomnoml 無法以 DSL 表達的文字(節點之 [ ] | ; \ 與開頭之 <, 邊標籤另含 - ` < >)、
+//   全空白之節點標籤, 一律以私有區佔位字(U+E000 序號 U+E001)代入 DSL; 頁內量字寬時展開為原文, 渲染後換回(不經語法解讀)
+const OPEN = String.fromCharCode(0xE000)
+const CLOSE = String.fromCharCode(0xE001)
+const NODE_SYNTAX = new RegExp('[\\[\\]|;\\\\' + OPEN + ']')
+const EDGE_SYNTAX = new RegExp('[\\[\\]|;\\\\<>`\\-' + OPEN + ']')
+
+// 把正規化數據轉成 nomnoml DSL 字串與佔位表
 // 策略(因應 nomnoml 無 compound graph、節點以標籤為識別子):
 //   1. 所有節點一律頂層平鋪宣告 [<別名>標籤](不用巢狀, 避免重複節點 bug)
 //   2. 群組歸屬: 由 group 欄位合成「容器→成員」虛線關聯邊(無資料邊標籤)
@@ -60,41 +68,52 @@ function translate(data) {
     //   值須為「裸族名」(directive 以 ':' 切, 值原樣插入 `font:<值>, Helvetica, sans-serif`),
     //   故傳 'Microsoft JhengHei'(不帶引號/逗號, 否則破壞 CSS 簡寫)。經實測各類文字 computed 皆含此字型。
 
-    // id → node
-    const byId = {}
-    for (const nd of data.nodes) byId[nd.id] = nd
+    const literals = []
+    const token = (s) => OPEN + (literals.push(s) - 1) + CLOSE
 
-    // label 內 \n 強制換行 → nomnoml 節點文字以 ; 斷行(節點宣告與邊參照須同轉換才對得上);
-    //   邊標籤不支援多行 → 降級為空格(避免字面換行使版面錯亂)
-    const nl = (s) => String(s).replace(/\n/g, ';')
-    const nlSp = (s) => String(s).replace(/\n/g, ' ')
+    // label 內 \n 強制換行 → nomnoml 節點文字以 ; 斷行; 邊標籤不支援多行 → 降級為空格(避免字面換行使版面錯亂)
+    const nlSp = (s) => s.replace(/\n/g, ' ')
 
-    // 所有節點頂層平鋪宣告; 菱形(choice)之多行內文會超出斜邊被裁 → \n 降級為空格(單行加寬菱形)
-    const nodeLabel = (nd) => nd.cls === 'diamond' ? nlSp(nd.label) : nl(nd.label)
-    const nodeDsls = data.nodes.map(nd => `[${classifier(nd.cls)}${nodeLabel(nd)}]`).join('\n')
+    // id → 節點在 DSL 中之文字(宣告與邊參照須一致才對得上)
+    //   菱形之多行內文會超出斜邊被裁 → \n 降級為空格, 單行加寬菱形; nomnoml 以首個非空行為節點識別子(去頭尾空白後比對),
+    //   該行與前面之節點相同者改以唯一之佔位字代入, 否則兩個節點併為一個框
+    const text = new Map()
+    const ids = new Set()
+    for (const nd of data.nodes) {
+        const rows = nd.cls === 'diamond' ? [nlSp(nd.label)] : nd.label.split('\n')
+        const first = rows.findIndex(r => r.trim())
+        const out = rows.map((r, i) => (NODE_SYNTAX.test(r) || (i === first && /^\s*</.test(r))) ? token(r) : r)
+        if (first < 0) out[0] = token(rows[0]) //空白標籤無識別子可用, 各給唯一佔位
+        else if (ids.has(out[first].trim())) out[first] = token(rows[first])
+        else ids.add(out[first].trim())
+        text.set(nd.id, out.join(';'))
+    }
+
+    // 所有節點頂層平鋪宣告
+    const nodeDsls = data.nodes.map(nd => `[${classifier(nd.cls)}${text.get(nd.id)}]`).join('\n')
 
     // 群組歸屬邊: 容器(group 所指節點) → 成員, 虛線無箭頭語意以外之標籤
     //   nomnoml 無容器框, 比照 p10/vis 以關聯邊表達歸屬, 讓排版把成員擺在容器旁
     const assocDsls = data.nodes
-        .filter(nd => nd.group && byId[nd.group])
-        .map(nd => `[${nodeLabel(byId[nd.group])}] --> [${nodeLabel(nd)}]`)
+        .filter(nd => nd.group)
+        .map(nd => `[${text.get(nd.group)}] --> [${text.get(nd.id)}]`)
         .join('\n')
 
-    // 數據明列之邊: 端點以既有節點之確切標籤參照(不新建節點; 轉換須與節點宣告一致才對得上)
+    // 數據明列之邊: 端點以既有節點之確切標籤參照(不新建節點)
     const edgeDsls = data.edges.map(ed => {
-        const fromRef = byId[ed.from] ? nodeLabel(byId[ed.from]) : nl(ed.from)
-        const toRef = byId[ed.to] ? nodeLabel(byId[ed.to]) : nl(ed.to)
         const arrow = ed.kind === 'dashed' ? '-->' : '->'
-        const edgeLabel = ed.label ? ` ${nlSp(ed.label)} ` : ' '
-        return `[${fromRef}]${edgeLabel}${arrow} [${toRef}]`
+        const label = nlSp(ed.label)
+        const edgeLabel = label ? ` ${EDGE_SYNTAX.test(label) ? token(label) : label} ` : ' '
+        return `[${text.get(ed.from)}]${edgeLabel}${arrow} [${text.get(ed.to)}]`
     }).join('\n')
 
-    return `#direction: ${dir}
+    const src = `#direction: ${dir}
 #font: Microsoft JhengHei
 ${clsDirs}
 ${nodeDsls}
 ${assocDsls}
 ${edgeDsls}`
+    return { src, literals }
 }
 
 // setup：renderAndDetect(src) 渲染後量所有文字 bbox、偵測重疊(>2px)、回傳碰撞數
@@ -111,7 +130,19 @@ ${cdnScript('nomnoml')}
 </head><body style="margin:0;background:#fff;font-family:'Microsoft JhengHei',sans-serif">
 <div id="box" style="display:inline-block;padding:20px"></div>
 <script>
-var HALO_COLOR = ${JSON.stringify(EDGE.haloColor)}, HALO_W = ${EDGE.haloWidth}
+var HALO_COLOR = ${toScript(EDGE.haloColor)}, HALO_W = ${toScript(EDGE.haloWidth)}
+// 佔位字 → 原文(translate 產生之表); 量字寬與最終 SVG 皆用原文
+window.__literals = []
+var TOKEN = new RegExp(String.fromCharCode(0xE000) + '(\\\\d+)' + String.fromCharCode(0xE001), 'g')
+function expand(s){ return String(s).replace(TOKEN, function(m, i){ return window.__literals[i] }) }
+var measureText = CanvasRenderingContext2D.prototype.measureText
+CanvasRenderingContext2D.prototype.measureText = function(s){ return measureText.call(this, expand(s)) }
+function restoreLiterals(box){
+  box.querySelectorAll('*').forEach(function(el){
+    Array.prototype.forEach.call(el.attributes, function(a){ var v = expand(a.value); if (v !== a.value) a.value = v })
+    if (!el.firstElementChild){ var t = expand(el.textContent); if (t !== el.textContent) el.textContent = t }
+  })
+}
 function applyEdgeLabelHalo(box){
   // 邊標籤 = <text> 無 data-name(節點內標籤皆帶 data-name)。
   var svg = box.querySelector('svg')
@@ -129,8 +160,10 @@ function applyEdgeLabelHalo(box){
 }
 window.renderAndDetect = function(src){
   try {
-    var svg = window.nomnoml.renderSvg(src)
+    // nomnoml 給了 document 才以畫布量字(經上面之 measureText), 否則查內建字寬表而把佔位字當三個字; 無佔位字者沿用字寬表(既有圖不變)
+    var svg = window.nomnoml.renderSvg(src, window.__literals.length ? document : undefined)
     var box = document.getElementById('box'); box.innerHTML = svg
+    restoreLiterals(box)
     applyEdgeLabelHalo(box)
     var texts = Array.prototype.slice.call(box.querySelectorAll('svg text'))
     var R = texts.map(function(t){ return t.getBoundingClientRect() })
@@ -169,16 +202,19 @@ async function autofix(page, src) {
     return { ok: true, ...best }
 }
 
-// 單張渲染: 供其他模組 import 呼叫。輸入單份正規化繪圖數據(結構同 FIGURES[n].data,
-//   caller 已先做 label 衍生), 內部自建 browser/page(避免與批次流程共用 state), 沿用批次流程
+// 單張渲染: 供其他模組 import 呼叫。輸入單份正規化繪圖數據(入口 normalize.mjs 之輸出),
+//   內部自建 browser/page(避免與批次流程共用 state), 沿用批次流程
 //   同一套 deviceScaleFactor、等待邏輯、碰撞偵測自動調 spacing, 回傳 PNG 之 Node Buffer(不落地檔案)。
 async function renderFigPage(data) {
     const browser = await launchBrowser()
     try {
         const page = await browser.newPage({ deviceScaleFactor: 2 })
         await page.setContent(setup, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__ready, { timeout: 60000 }).catch(() => {})
-        const src = translate(data)
+        await page.waitForFunction(() => window.__ready, null, { timeout: 60000 }).catch(() => {})
+        const { src, literals } = translate(data)
+        await page.evaluate((x) => {
+            window.__literals = x
+        }, literals)
         const fx = await autofix(page, src)
         if (!fx.ok) throw new Error(fx.err)
         // 以最佳間距重繪

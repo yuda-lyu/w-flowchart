@@ -2,6 +2,18 @@
 
 本檔為執行工作時特有之累積經驗,留給後續之嘗試、執行與判斷,由agent自行編列、擴充與維護.過長時抽出舊者為`experience_<年月日>.md`,並於本檔註明何時抽出.
 
+## 2026-12-22 輸入入口檢查、Map 查表、各引擎標籤跳脫(fc1033)
+
+- **「以字串為鍵」要連引擎那一側一起看**:自己改用 `Map` 不夠,cytoscape、joint、logicflow 等引擎內部仍以物件存 id,`constructor`／`toString`／`__proto__` 照樣撞原型鏈.作法:只對「`Object.prototype` 之成員與 `length`」另給引擎用別名(`src/common/safeIds.mjs`),其餘 id 原樣交給引擎,既有輸出才逐字不變.
+- **跳脫要以實際渲染之文字內容判定,不以引擎文件推定**:各引擎之坑——mermaid 菱形與 subgraph 標題不加引號即斷語法;nomnoml 以標籤為節點識別(同標籤即併);G6 之 SVG 渲染器吃掉 `|`(另以佔位字元傳入、頁內還原);cytoscape-dagre 對空白標籤節點須給尺寸否則不畫;空字串標籤在多個引擎會讓元素不產生.
+- **XSS 之對抗字串要挑「真的會執行」者**:`onerror="…"` 之引號版經 `JSON.stringify` 後屬性值變成不合法之 JS,改前碼也不執行,案例沒有鑑別力;不帶引號之 `<img src=x onerror=window.__xss=1>` 在改前 p1 確實執行.
+- **改前碼上跑含環之案例會懸置或耗盡記憶體**(p5、p7 懸置,p10 heap OOM):紅綠對照不能把這類案例併進同一個 mocha 行程,要逐案起子行程並給逾時.
+- **帶 `<`、`/` 之測試字串不經 Git Bash 之環境變數傳**:MSYS 會改寫值,探針收到的不是原字串而回報「成功」;寫在腳本內.
+- **Playwright `page.waitForFunction(fn, arg, options)`**:`{ timeout }` 寫在第二個引數即被當 `arg`,逾時選項無效(本庫各產線原皆如此,2026-12-22 已改為第三個引數並有測試核對).
+- **「有效輸入輸出不變」之證法**:掛鉤 `page.setContent`／`page.evaluate` 之引數(即交給引擎之資料),改前改後逐案逐字比;比 PNG 更能定位差異,且只因跳脫而不同者可逐項列出.
+- **渲染類測試做不了全量機械變異**:每案起瀏覽器,數百項變異要數小時;另寫假瀏覽器(只記頁面引數)比對 golden 之測試(`test/unit-engineData.test.mjs`,約 4 秒),產線改動之變異即可逐項判殺.整機 CPU 滿載時,`mutcheck` 之 `--cpu-max` 會每項都等,進度慢數倍.
+- **驗「不改動呼叫端物件」用 `structuredClone` 取對照**:lodash `cloneDeep` 把稀疏陣列之空位變成 `undefined`,與原物件 `deepStrictEqual` 即假紅.
+
 ## 2026-12-08 p10 含環圖之根層斷環依數據序(Gitea semi/opensrcOper #321)
 
 - **ELK 之 model order 只給「父圖設有 model order 類選項」者之直接子項**:本產線只在根層設 `cycleBreaking.strategy=MODEL_ORDER`,故巢狀容器重排 children 不影響其斷環依據,只改 ELK 預設策略之平手處理(實測:巢狀含環案兩節點上下對調)與 SVG 繪製順序.直覺之「各層一致排序」會多改一張基準且可能翻轉巢狀版面.

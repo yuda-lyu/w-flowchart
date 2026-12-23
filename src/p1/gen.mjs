@@ -2,13 +2,15 @@
 //   genPng(data): 正規化繪圖數據 → translate → mermaid flowchart DSL → Playwright 渲染 → 回傳 PNG Buffer
 //   自動排版: mermaid dagre 自行排版, 無任何逐圖魔術數字。
 import launchBrowser from '../common/launchBrowser.mjs'
-import { PALETTE, isGroupCls } from '../common/palette.mjs'
+import { isGroupCls, colorOf } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
+import { createQid } from '../common/qid.mjs'
+import { mermaidText } from '../common/mermaidText.mjs'
 
 // mermaid@10 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 
-// label 內 \n 強制換行 → mermaid htmlLabels 之 <br/>(字面換行在 subgraph 標題會遺失第二行)
-const nl = (s) => String(s).replace(/\n/g, '<br/>')
+// label 字面跳脫後, \n 強制換行 → mermaid htmlLabels 之 <br/>(字面換行在 subgraph 標題會遺失第二行)
+const nl = (s) => mermaidText(s).replace(/\n/g, '<br/>')
 
 // 把標準節點 label 轉成 mermaid 節點形狀語法(id 經 qid 消歧)
 //   diamond → {label}  / 其餘 → ["label"]
@@ -29,23 +31,10 @@ function nodeShape(nd, qid) {
 function translate(data) {
     const { dir, nodes, edges } = data
 
-    // mermaid 保留字(end/click/style/class/subgraph/direction 等)不可作節點 id → 一律加前綴消歧
-    //   僅影響 DSL 內部識別(顯示文字仍用 label); 不同原 id 淨化後若同名, 以序號區隔避免節點被合併
-    const used = new Set()
-    const qidMap = {}
-    const qid = (id) => {
-        if (qidMap[id]) return qidMap[id]
-        const base = 'n_' + String(id).replace(/[^A-Za-z0-9_]/g, '_')
-        let q = base, k = 2
-        while (used.has(q)) q = base + '_' + (k++)
-        used.add(q)
-        qidMap[id] = q
-        return q
-    }
+    const qid = createQid()
 
     // 索引: id → node
-    const byId = {}
-    for (const nd of nodes) byId[nd.id] = nd
+    const byId = new Map(nodes.map(nd => [nd.id, nd]))
 
     // 群組容器 id set
     const groupIds = new Set(nodes.filter(nd => isGroupCls(nd.cls)).map(nd => nd.id))
@@ -56,7 +45,7 @@ function translate(data) {
     // classDef 行: 每個 cls 對應 palette 色票
     const classDefLines = []
     for (const cls of clsSet) {
-        const p = PALETTE[cls] || PALETTE.blue
+        const p = colorOf(cls)
         if (isGroupCls(cls)) {
             // 容器: text-valign top, bold 不在 classDef 裡控制; 只設填色/框色/字色
             classDefLines.push(`  classDef ${cls} fill:${p.fill},stroke:${p.stroke},stroke-width:1.8px,color:${p.text}`)
@@ -68,13 +57,13 @@ function translate(data) {
     }
 
     // class 指派行: 每個 cls 一行, 收集該 cls 的所有節點 id
-    const clsToIds = {}
+    const clsToIds = new Map()
     for (const nd of nodes) {
-        if (!clsToIds[nd.cls]) clsToIds[nd.cls] = []
-        clsToIds[nd.cls].push(nd.id)
+        if (!clsToIds.has(nd.cls)) clsToIds.set(nd.cls, [])
+        clsToIds.get(nd.cls).push(nd.id)
     }
     const classLines = []
-    for (const [cls, ids] of Object.entries(clsToIds)) {
+    for (const [cls, ids] of clsToIds) {
         classLines.push(`  class ${ids.map(qid).join(',')} ${cls}`)
     }
 
@@ -87,10 +76,10 @@ function translate(data) {
 
     // 建立 subgraph 內容產生器(支援巢狀)
     function renderSubgraph(gid, indent) {
-        const g = byId[gid]
+        const g = byId.get(gid)
         const lines = []
         // mermaid10 subgraph 標題不支援 <br/>(後段遺失) → \n 降級為空格(不丟資訊)
-        lines.push(`${indent}subgraph ${qid(gid)}["${String(g.label).replace(/\n/g, ' ')}"]`)
+        lines.push(`${indent}subgraph ${qid(gid)}["${mermaidText(g.label).replace(/\n/g, ' ')}"]`)
         // 直接子節點(非容器)
         const directChildren = nodes.filter(nd => nd.group === gid && !isGroupCls(nd.cls))
         for (const nd of directChildren) {
@@ -109,7 +98,7 @@ function translate(data) {
     const edgeLines = []
     for (const ed of edges) {
         const arrow = ed.kind === 'dashed' ? '-..->' : '-->'
-        const lbl = ed.label ? `|"${nl(ed.label)}"| ` : ''
+        const lbl = ed.label ? `|"${nl(ed.label)}"| ` : '' //nl 內含字面跳脫
         edgeLines.push(`  ${qid(ed.from)} ${arrow} ${lbl}${qid(ed.to)}`)
     }
 
@@ -136,16 +125,15 @@ function translate(data) {
 // 沿用舊版完整邏輯(themeCSS 覆蓋邊線色/寬/箭頭, 截圖前確保字型載入)
 // 修正 A: 邊標籤白底→透明; 文字加白色光暈(paint-order:stroke + stroke:#fff/stroke-width:3.5px)
 // 修正 B: 英數識別字不攔腰斷(word-break:normal; overflow-wrap:break-word)
-function mermaidHtml(code) {
-    return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+const HTML = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 ${cdnScript('mermaid10')}
 </head><body style="margin:0;background:#fff;font-family:'微軟正黑體','Microsoft JhengHei',sans-serif">
 <div id="box" style="display:inline-block;padding:24px"></div>
 <script>
 mermaid.initialize({ startOnLoad:false, theme:'base', themeVariables:{ fontFamily:"'Microsoft JhengHei','微軟正黑體',sans-serif", fontSize:'17px', primaryColor:'#eef4fb', primaryBorderColor:'#3f6fb0', lineColor:'#44505a', primaryTextColor:'#1c2b36' }, themeCSS: '.flowchart-link{stroke:#44505a !important;stroke-width:2.5px !important;} .edgePaths .path{stroke:#44505a !important;stroke-width:2.5px !important;} .marker,.marker path{fill:#44505a !important;stroke:#44505a !important;} .edgeLabel .label{background:transparent !important;} .edgeLabel{background:transparent !important;} .edgeLabel rect{fill:transparent !important;opacity:0 !important;} .label foreignObject{overflow:visible;} .cluster-label text,.cluster-label span,.cluster-label div,.edgeLabel span{font-family:"Microsoft JhengHei","微軟正黑體",sans-serif !important;}' });
-(async () => {
+window.renderFig = async (code) => {
     try {
-        const { svg } = await mermaid.render('g', ${JSON.stringify(code)})
+        const { svg } = await mermaid.render('g', code)
         document.getElementById('box').innerHTML = svg
         const DK = '#333333', W = '3px'
         document.querySelectorAll('#box .edgePaths path, #box .edgePath path, #box path.flowchart-link, #box g.edgePaths path').forEach((p) => { p.style.setProperty('stroke', DK, 'important'); p.style.setProperty('stroke-width', W, 'important') })
@@ -182,17 +170,19 @@ mermaid.initialize({ startOnLoad:false, theme:'base', themeVariables:{ fontFamil
         document.title = 'FAIL'
         console.log('mmErr', e.message)
     }
-})()
-</script></body></html>`
 }
+</script></body></html>`
 
 // 渲染單張至就緒頁面(mermaid DONE + 字型就緒), deviceScaleFactor:4(向量圖放大提高清晰度); caller 負責 close browser
 async function renderFigPage(code) {
     const browser = await launchBrowser()
     try {
         const page = await browser.newPage({ deviceScaleFactor: 4 })
-        await page.setContent(mermaidHtml(code), { waitUntil: 'load' })
-        await page.waitForFunction(() => document.title === 'DONE' || document.title === 'FAIL', { timeout: 30000 })
+        await page.setContent(HTML, { waitUntil: 'load' })
+        await page.evaluate((c) => {
+            window.renderFig(c)
+        }, code) //不等回傳: 完成與否以下行之 title 判定(沿用逾時)
+        await page.waitForFunction(() => document.title === 'DONE' || document.title === 'FAIL', null, { timeout: 30000 })
         const title = await page.title()
         if (title !== 'DONE') {
             const msg = await page.evaluate(() => { const el = document.getElementById('box'); return el ? el.innerText : '' })
@@ -218,7 +208,7 @@ async function genPng(data, opt = {}) {
     }
 }
 
-// 單張渲染 → SVG 字串(#box 內後處理完成之 SVG; &nbsp; 正規化為 &#160; 使其為合法 standalone SVG)
+// 單張渲染 → SVG 字串(#box 內後處理完成之 SVG; &nbsp; 正規化為 &#160;、<br> 為 <br/> 使其為合法 standalone SVG)
 //   mermaid 之 svg 為響應式(width:100% + max-width), 脫離頁面尺寸會漂移 → 序列化前依 viewBox 寫死 width/height
 async function genSvg(data, opt = {}) {
     const { browser, page } = await renderFigPage(translate(data))
@@ -230,7 +220,7 @@ async function genSvg(data, opt = {}) {
             el.setAttribute('width', Math.ceil(vb.width))
             el.setAttribute('height', Math.ceil(vb.height))
             return document.getElementById('box').innerHTML
-        })).replace(/&nbsp;/g, '&#160;').trim()
+        })).replace(/&nbsp;/g, '&#160;').replace(/<br>/g, '<br/>').trim()
     }
     finally {
         await browser.close()

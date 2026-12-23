@@ -14,7 +14,7 @@
 
 `translate(data)` 把標準數據轉成 `{ rankDir, els }` 結構：
 
-- **節點**：每個 `nodes[]` 項目轉為 `{ id, label, cls, parent }`，`cls` 預設為 `'blue'`，`parent` 對應 `nd.group`（群組歸屬）。
+- **節點**：每個 `nodes[]` 項目轉為 `{ id, label, cls, parent }`，`cls` 由入口正規化（不在色票者用預設色），`parent` 對應 `nd.group`（群組歸屬）。與 `Object.prototype` 成員同名之 id 先改名（`common/safeIds.mjs`）。
 - **邊**：每個 `edges[]` 項目轉為 `{ source, target, label, dashed }`，`dashed` 由 `ed.kind === 'dashed'` 決定。
 - **方向**：`data.dir` 直接映射為 dagre `rankdir`（`'TB'` 或 `'LR'`）。
 

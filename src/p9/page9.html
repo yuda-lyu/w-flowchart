@@ -190,12 +190,13 @@ try {
     g.setGraph({ rankdir: rankDir, nodesep: spec.nodesep || 46, ranksep: spec.ranksep || 62, marginx: 12, marginy: 12 })
     g.setDefaultEdgeLabel(() => ({}))
 
-    const sized = {}
+    // 以節點 id 查表一律用 Map/Set(id 由使用端給, 一般物件之鍵會撞到原型鏈)
+    const sized = new Map()
     // 先放葉節點(非群組)
     for (const n of rawNodes) {
       if (grpIds.has(n.id)) continue
       const s = sizeOf(n)
-      sized[n.id] = s
+      sized.set(n.id, s)
       g.setNode(n.id, { width: s.w, height: s.h })
     }
     // 放群組容器(dagre compound: 容器尺寸由其子節點自動撐開, 標題列高度於佈局後再向上擴張)
@@ -210,12 +211,14 @@ try {
     // dagre compound 不能對「容器節點」直接連邊(ranking 階段會崩),
     //   故 ranking 用「代表葉節點」替代容器端點(取該容器數據序第一個可達葉子後代);
     //   容器內可能只有子容器(深巢狀), 故須遞迴下鑽。實際繪線仍用容器框(後段 pickHandles 以絕對 box 計算)。此為通用處理, 非逐圖。
-    const childByParent = {}
+    const childByParent = new Map()
     for (const n of rawNodes) {
-      if (n.parent) (childByParent[n.parent] = childByParent[n.parent] || []).push(n)
+      if (!n.parent) continue
+      if (!childByParent.has(n.parent)) childByParent.set(n.parent, [])
+      childByParent.get(n.parent).push(n)
     }
     const firstLeaf = (gid) => {
-      for (const ch of (childByParent[gid] || [])) {
+      for (const ch of (childByParent.get(gid) || [])) {
         if (!grpIds.has(ch.id)) return ch.id
         const r = firstLeaf(ch.id)
         if (r) return r
@@ -252,7 +255,7 @@ try {
     }
     for (const n of rawNodes) {
       if (grpIds.has(n.id)) continue
-      const p = g.node(n.id), s = sized[n.id], fs = n.fontSize || 14
+      const p = g.node(n.id), s = sized.get(n.id), fs = n.fontSize || 14
       const c = COL[n.kind] || COL.blue
       const base = { id: n.id, position: { x: p.x - s.w / 2, y: p.y - s.h / 2 }, zIndex: 1, draggable: false, selectable: false }
       if (n.kind === 'diamond') {
@@ -262,10 +265,10 @@ try {
       }
     }
     // 邊: 依絕對幾何自動挑 handle(同 explicit 路徑), 虛線/標籤沿用 mkEdge
-    const box = {}
-    for (const n of nodes) box[n.id] = { x: n.position.x, y: n.position.y, w: n.data._sz.w, h: n.data._sz.h }
+    const box = new Map()
+    for (const n of nodes) box.set(n.id, { x: n.position.x, y: n.position.y, w: n.data._sz.w, h: n.data._sz.h })
     const edges = rawEdges.map((e, i) => {
-      const a = box[e.s], b = box[e.t]
+      const a = box.get(e.s), b = box.get(e.t)
       if (!a || !b) return mkEdge(e, i, null, null, 'default')
       const { sh, th } = pickHandles(a, b)
       return mkEdge(e, i, sh, th, 'default')
@@ -281,20 +284,20 @@ try {
     const g = new dagre.graphlib.Graph()
     g.setGraph({ rankdir: rankDir, nodesep: spec.nodesep || 46, ranksep: spec.ranksep || 62, marginx: 10, marginy: 10 })
     g.setDefaultEdgeLabel(() => ({}))
-    const sized = {}
+    const sized = new Map()
     for (const n of rawNodes) {
       const fs = n.fontSize || 14
       const maxW = n.maxW || (n.kind === 'diamond' ? 160 : 300)
       let s = measure(n.label, fs, n.kind === 'diamond' ? 4 : 18, n.kind === 'diamond' ? 4 : 12, maxW)
       if (n.kind === 'diamond') { const d = Math.max(s.w, s.h) + 56; s = { w: d, h: d } }
-      sized[n.id] = s
+      sized.set(n.id, s)
       g.setNode(n.id, { width: s.w, height: s.h })
     }
     for (const e of rawEdges) g.setEdge(e.s, e.t)
     dagre.layout(g)
 
     const nodes = rawNodes.map(n => {
-      const p = g.node(n.id), s = sized[n.id], fs = n.fontSize || 14
+      const p = g.node(n.id), s = sized.get(n.id), fs = n.fontSize || 14
       const c = COL[n.kind] || COL.blue
       if (n.kind === 'diamond') {
         return { id: n.id, type: 'diamond', position: { x: p.x - s.w / 2, y: p.y - s.h / 2 },
@@ -348,16 +351,16 @@ try {
   function layoutExplicit(spec) {
     const nodes = []
     // 絕對 box 表(供 pickHandles 計算), 含群組容器自身
-    const box = {}
-    const grpById = {}
+    const box = new Map()
+    const grpById = new Map()
     for (const grp of (spec.groups || [])) {
-      grpById[grp.id] = grp
+      grpById.set(grp.id, grp)
     }
     for (const grp of (spec.groups || [])) {
       // 解析群組絕對座標(支援巢狀群組)
       let gx = grp.x, gy = grp.y, gp = grp.parent
-      while (gp && grpById[gp]) { gx += grpById[gp].x; gy += grpById[gp].y; gp = grpById[gp].parent }
-      box[grp.id] = { x: gx, y: gy, w: grp.w, h: grp.h }
+      while (gp && grpById.has(gp)) { gx += grpById.get(gp).x; gy += grpById.get(gp).y; gp = grpById.get(gp).parent }
+      box.set(grp.id, { x: gx, y: gy, w: grp.w, h: grp.h })
       const gbase = { id: grp.id, type: 'grp', position: { x: grp.x, y: grp.y },
         data: { label: grp.label, kind: grp.kind, titleSize: grp.titleSize, _sz: { w: grp.w, h: grp.h } },
         draggable: false, selectable: false }
@@ -367,8 +370,8 @@ try {
     for (const n of (spec.nodes || [])) {
       // 解析絕對座標(可能多層 parent)
       let ax = n.x, ay = n.y, p = n.parent
-      while (p && grpById[p]) { ax += grpById[p].x; ay += grpById[p].y; p = grpById[p].parent }
-      box[n.id] = { x: ax, y: ay, w: n.w, h: n.h }
+      while (p && grpById.has(p)) { ax += grpById.get(p).x; ay += grpById.get(p).y; p = grpById.get(p).parent }
+      box.set(n.id, { x: ax, y: ay, w: n.w, h: n.h })
 
       const fs = n.fontSize || 14
       const base = { id: n.id, position: { x: n.x, y: n.y }, draggable: false, selectable: false }
@@ -383,7 +386,7 @@ try {
     const edges = (spec.edges || []).map((e, i) => {
       // 群組→群組的層級邊用直線置中; 其餘自動挑 handle
       if (e.sh || e.th) return mkEdge(e, i, null, null, e.type || etype)
-      const a = box[e.s], b = box[e.t]
+      const a = box.get(e.s), b = box.get(e.t)
       if (!a || !b) return mkEdge(e, i, null, null, e.type || etype)
       const { sh, th } = pickHandles(a, b)
       return mkEdge(e, i, sh, th, e.type || etype)

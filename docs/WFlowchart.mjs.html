@@ -52,13 +52,8 @@
 //     p5: D2               p6: G6(antv-dagre)   p7: JointJS(dagre)  p8: LogicFlow(dagre)
 //     p9: dagre 自寫渲染    p10: ELK 自寫渲染
 //   回傳: Promise&lt;Buffer>(PNG)
-import get from 'lodash-es/get.js'
-import cloneDeep from 'lodash-es/cloneDeep.js'
-import isestr from 'wsemi/src/isestr.mjs'
-import iseobj from 'wsemi/src/iseobj.mjs'
-import isearr from 'wsemi/src/isearr.mjs'
-import isarr from 'wsemi/src/isarr.mjs'
-import { deriveLabels } from './common/derive.mjs'
+import getOptReader from 'wsemi/src/getOptReader.mjs'
+import { normalizeInput } from './common/normalize.mjs'
 
 // 引擎延遲載入: 各產線依 opt.mode 動態 import(), 使用者只為所選產線付出依賴成本
 //   (各 pN 模組層即讀取其繪圖庫 bundle 檔; p5 另載入 @terrastruct/d2 與 sharp, 其上游缺陷不影響其他產線)
@@ -83,13 +78,15 @@ const SVG_MODES = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p10']
 /**
  * 產製流程圖 PNG
  *
- * @param {Object} inp 輸入正規化繪圖數據物件,格式 { dir, nodes, edges },與繪圖引擎無關
- * @param {String} [inp.dir='TB'] 輸入佈局方向字串,可選 'TB'(上而下)或 'LR'(左而右),預設 'TB'
- * @param {Array} inp.nodes 輸入節點陣列,每項為一般節點 { id, label, cls, group? } 或富節點 { id, title, items, cls, group? };cls 為色票鍵(見 src/common/palette.mjs),結尾 G/G2 者為群組容器,group 為所屬容器 id(容器可巢狀);label 過寬會自動斷行,亦可用 '\n' 強制換行(p10 支援,含群組/菱形標籤;其他產線依引擎行為)
- * @param {Array} inp.edges 輸入邊陣列,每項為 { from, to, label?, kind? },kind 給 'dashed' 為虛線;label 同樣支援 '\n' 強制換行(p10)
+ * @param {Object} inp 輸入繪圖數據物件,格式 { dir, nodes, edges },與繪圖引擎無關;不改動呼叫端物件;於載入引擎前檢查一次,不合格者 reject 固定訊息(如 'invalid inp.nodes[3].group: must be the id of a group node')
+ * @param {String} [inp.dir='TB'] 輸入佈局方向字串,'TB'(上而下)與 'LR'(左而右)各產線皆支援;'BT'(下而上)與 'RL'(右而左)除 p3、p10 外皆支援,p3、p10 視為 'TB';未給或其他值一律 'TB'
+ * @param {Array} inp.nodes 輸入節點陣列(非空),每項為一般節點 { id, label, cls, group? } 或富節點 { id, title, items, cls, group? };id 為非空字串或有限數(一律轉字串,1 與 '1' 為同一 id)且不得重複;cls 為色票鍵(見 src/common/palette.mjs),結尾 G/G2 者為群組容器,不在色票者用預設色(藍);group 為所屬群組節點之 id(容器可巢狀,不得成環);label、title 與 items 之元素須為字串或有限數;label 未給而有 title 時取 '標題 (項1/項2)',兩者皆未給為空字串;label 過寬會自動斷行,亦可用 '\n' 強制換行(p10 支援,含群組/菱形標籤;其他產線依引擎行為)
+ * @param {Array} inp.edges 輸入邊陣列(可為空),每項為 { from, to, label?, kind? },from 與 to 須為既有節點之 id,kind 給 'dashed' 為虛線;label 同樣支援 '\n' 強制換行(p10)。所有標籤一律照字面顯示,不解讀其中之 HTML、Markdown 或各引擎語法
  * @param {Object} [opt={}] 輸入設定物件,原樣傳遞給產線,預設 {}
- * @param {String} [opt.mode='p10'] 輸入產線模式字串,可選 'p1'~'p10',各對應一套繪圖引擎產線(技術概念見各 src/pN/README.md),未指定或非有效字串時預設 'p10'
- * @param {String} [opt.output='png'] 輸入輸出格式字串,可選 'png'(回傳 PNG Buffer)或 'svg'(回傳 standalone SVG 字串),未指定或非有效字串時預設 'png';svg 支援 p1~p8 與 p10,p9(React Flow 之 HTML DOM 渲染)不支援,給 svg 會拋錯
+ * @param {String} [opt.mode='p10'] 輸入產線模式字串,可選 'p1'~'p10',各對應一套繪圖引擎產線(技術概念見各 src/pN/README.md);未給或不在其內者取預設 'p10',不拋錯(大小寫與空白須相符)
+ * @param {String} [opt.output='png'] 輸入輸出格式字串,可選 'png'(回傳 PNG Buffer)或 'svg'(回傳 standalone SVG 字串);未給或不在其內者取預設 'png',不拋錯(大小寫與空白須相符);svg 支援 p1~p8 與 p10,p9(React Flow 之 HTML DOM 渲染)不支援,p9 給 svg 時 reject 'invalid opt.output: mode p9 supports 'png' only'
+ * @param {Boolean} [opt.debug=false] 輸入是否輸出警告布林值,須恰為 true 才生效;opt.mode、opt.output 給了而無效因而改用預設時輸出警告(固定詞彙,不含輸入值)
+ * @param {Function} [opt.funLog=null] 輸入警告輸出函數,格式為 (msg, { fn, reason, key }) => {},未給或非函數則用 console.warn
  * @returns {Promise} 回傳 Promise,resolve 依 opt.output 回傳 PNG 圖之 Buffer 或 SVG 字串,reject 回傳錯誤訊息;渲染用瀏覽器經 w-playwright 啟動(headless shell,不自動安裝,首次使用請先 `await wpw.ensureChromium()`,見 README),啟動失敗時 reject 之 Error 帶 w-playwright 之 code(如受管瀏覽器缺檔為 'E_BROWSER_MISSING')
  * @example
  *
@@ -124,21 +121,13 @@ const SVG_MODES = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p10']
  * // => 產出 flowchart.svg
  */
 async function WFlowchart(inp, opt = {}) {
-    let mode = get(opt, 'mode')
-    if (!isestr(mode)) mode = 'p10' //未指定或非有效字串時預設 p10
-    const m = mode.trim().toLowerCase()
-    if (!LOADERS[m]) throw new Error(`invalid opt.mode[${mode}], 須為 ${Object.keys(LOADERS).join(', ')} 之一`)
-    let output = get(opt, 'output')
-    if (!isestr(output)) output = 'png' //未指定或非有效字串時預設 png
-    const o = output.trim().toLowerCase()
-    if (o !== 'png' &amp;&amp; o !== 'svg') throw new Error(`invalid opt.output[${output}], 須為 png 或 svg`)
-    if (o === 'svg' &amp;&amp; !SVG_MODES.includes(m)) throw new Error(`mode[${m}] 不支援 svg 輸出, 支援: ${SVG_MODES.join(', ')}`)
-    if (!iseobj(inp)) throw new Error('invalid inp, 須為 { dir, nodes, edges } 正規化繪圖數據')
-    if (!isearr(inp.nodes)) throw new Error('invalid inp.nodes, 須為非空陣列')
-    if (!isarr(inp.edges)) throw new Error('invalid inp.edges, 須為陣列')
-    const data = deriveLabels(cloneDeep(inp)) //deriveLabels 會就地改動, 先複製避免污染 caller 之 inp
-    const gen = await LOADERS[m]() //檢核全過才載入所選產線引擎(延遲載入)
-    return await (o === 'svg' ? gen.genSvg : gen.genPng)(data, opt)
+    const rd = getOptReader('w-flowchart', opt)
+    const mode = rd.enum('mode', 'p10', Object.keys(LOADERS))
+    const output = rd.enum('output', 'png', ['png', 'svg'])
+    if (output === 'svg' &amp;&amp; !SVG_MODES.includes(mode)) throw new Error(`invalid opt.output: mode ${mode} supports 'png' only`)
+    const data = normalizeInput(inp, mode) //唯一之輸入檢查與正規化處(回傳新物件, 不改動呼叫端物件)
+    const gen = await LOADERS[mode]() //檢核全過才載入所選產線引擎(延遲載入)
+    return await (output === 'svg' ? gen.genSvg : gen.genPng)(data, opt)
 }
 
 export default WFlowchart
@@ -156,7 +145,7 @@ export default WFlowchart
 <br class="clear">
 
 <footer>
-    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Mon Dec 21 2026 19:10:51 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Wed Dec 23 2026 20:17:33 GMT+0800 (台北標準時間) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
 </footer>
 
 <script>prettyPrint();</script>

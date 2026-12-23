@@ -15,7 +15,7 @@
 
 `translate(data)` 將正規化數據轉為 JointJS 渲染外殼所需的 `els` 陣列與 `rankDir`：
 
-- **節點映射**：每個 `node` 轉為 `{ id, label, cls, parent }`，其中 `node.group` 直接映射為 `parent`（群組歸屬）；`cls` 缺省時補 `'blue'`。
+- **節點映射**：每個 `node` 轉為 `{ id, label, cls, parent }`，其中 `node.group` 直接映射為 `parent`（群組歸屬）；`cls` 由入口正規化（不在色票者用預設色）。與 `Object.prototype` 成員同名或 `length` 之 id 先改名（`common/safeIds.mjs`），顯示文字不受影響。
 - **邊映射**：每個 `edge` 轉為 `{ source, target, label, cls }`，`from/to` 改名為 `source/target`；`kind === 'dashed'` 時 `cls` 設為 `'dashed'`，觸發後續虛線樣式；`label` 缺省補空字串。
 - **流向映射**：`data.dir` 直接成為 dagre 的 `rankDir`（如 `'TB'`、`'LR'`），控制整體排列方向。
 
@@ -31,7 +31,7 @@
 
 - `groups`（`CLS[cls].group === true` 的節點）以 `joint.shapes.standard.Rectangle` 繪製外框，`fillOpacity: 0.5`、`rx/ry: 8`，標籤欄位留空。
 - 群組標題另用獨立 `joint.shapes.standard.TextBlock` 置於容器左上角（`x+8, y+4`），文字為動態換行後的多行標題，字重為 `bold`，字色取 `CLS[cls].color`（群組色調的深色前景）。
-- 群組標題元件最後 push 進 cells（置於最上層），確保標題不被節點遮蔽；群組矩形本體在 `graph.resetCells()` 後再呼叫 `cellById[gp.id].toBack()` 確保沉底。
+- 群組標題元件最後 push 進 cells（置於最上層），確保標題不被節點遮蔽；群組矩形本體在 `graph.resetCells()` 後再呼叫 `cellById.get(gp.id).toBack()` 確保沉底。
 - 支援巢狀群組：`layoutContainer` 遞迴排版，子群組先排內部再以整體尺寸參與外層 dagre。
 
 ### 邊與虛線

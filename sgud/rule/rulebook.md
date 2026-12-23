@@ -12,7 +12,7 @@ pixelmatch(a.data, b.data, diff.data, a.width, a.height, { threshold: 0.1, inclu
 
 - `threshold: 0.1`、`includeAA: false`、`checkerboard: true` 皆**明寫**,不依賴函式庫預設(8 之 `checkerboard` 預設為 true,明寫為避免日後預設改變而悄悄改變判定).
 - **度量變更(破壞性,2026-11-09)**:pixelmatch 8 之色差度量由 YIQ 改為 OKLab HyAB,無選項可還原 7 之判定.8 比 7 敏感之處:近黑區 16~31 級明度差、飽和色 16~31 級色偏;透明背景下半透明內容之真實改變 8 抓得到而 7 抓不到(`checkerboard: true`).每通道 ≤ 12 級之雜訊兩版皆不計.參數與容差之取捨來自上游自有套件(w-package-tools-e2e)之量測,本套件沿用同值,不自行放寬.
-- **瀏覽器變更(破壞性,2026-11-09)**:`playwright` `^1.63.0` → `^1.64.1`(Chromium 153.0.8010.12 → 156.0.8078.4;headless shell 1243 → 1248)改變 p9 連線標籤(React Flow `edge-textwrapper`)之文字量測與次像素定位:標籤矩形變動 ≤ 1.4 CSS px、字形原點位移 ≤ 0.9 CSS px,節點、群組、連線路徑 0 變動、文字與折行不變、畫布尺寸不變.p9 含連線標籤之標準圖 20 張因此重產(清單見 `sgud/state/state.md`);無連線標籤之案與其他產線(p1~p8、p10)比對結果不變.
+- **瀏覽器變更(破壞性,2026-11-09)**:`playwright` `^1.63.0` → `^1.64.1`(Chromium 153.0.8010.12 → 156.0.8078.4;headless shell 1243 → 1248)改變 p9 連線標籤(React Flow `edge-textwrapper`)之文字量測與次像素定位:標籤矩形變動 ≤ 1.4 CSS px、字形原點位移 ≤ 0.9 CSS px,節點、群組、連線路徑 0 變動、文字與折行不變、畫布尺寸不變.p9 含連線標籤之標準圖 20 張因此重產(清單見 `sgud/state/state_rounds_202612.md`);無連線標籤之案與其他產線(p1~p8、p10)比對結果不變.
 - 不放寬 `MAXDIFF` 與 `threshold` 去吸收度量或瀏覽器差異;不整批重產.
 
 **單一擁有者**:`pngCompare` 於兩處各內嵌一份(`test/p10.test.mjs`、`test/snapshot.mjs`),選項與容差必須同值.
@@ -64,16 +64,16 @@ rg -n --glob "**/package.json" --glob "!**/node_modules/**" "\"playwright(-core)
 
 | 站點(`launchBrowser()` 呼叫) | 可達之 (模式,輸出) | 判定 |
 |---|---|---|
-| `src/p1/gen.mjs:191` | p1 png、svg | 已套 |
-| `src/p2/gen.mjs:195` | p2 png、svg | 已套 |
-| `src/p3/gen.mjs:176` | p3 png、svg | 已套 |
-| `src/p4/gen.mjs:73` | p4 png、svg | 已套 |
-| `src/p6/gen.mjs:175` | p6 png | 已套 |
-| `src/p6/gen.mjs:267` | p6 svg | 已套 |
-| `src/p7/gen.mjs:369` | p7 png、svg | 已套 |
-| `src/p8/gen.mjs:398` | p8 png、svg | 已套 |
-| `src/p9/gen.mjs:51` | p9 png(不支援 svg) | 已套 |
-| `src/p10/gen.mjs:420` | p10 png、svg | 已套 |
+| `src/p1/gen.mjs:178` | p1 png、svg | 已套 |
+| `src/p2/gen.mjs:185` | p2 png、svg | 已套 |
+| `src/p3/gen.mjs:204` | p3 png、svg | 已套 |
+| `src/p4/gen.mjs:77` | p4 png、svg | 已套 |
+| `src/p6/gen.mjs:179` | p6 png | 已套 |
+| `src/p6/gen.mjs:275` | p6 svg | 已套 |
+| `src/p7/gen.mjs:374` | p7 png、svg | 已套 |
+| `src/p8/gen.mjs:409` | p8 png、svg | 已套 |
+| `src/p9/gen.mjs:53` | p9 png(不支援 svg) | 已套 |
+| `src/p10/gen.mjs:435` | p10 png、svg | 已套 |
 | p5(D2/WASM,無瀏覽器) | — | 不適用 |
 
 測試側之直接啟動(非 production 站點,亦經 w-playwright):`test/lib.mjs`(p10 舞台頁)、`test/wflowchart.test.mjs`(SVG XML 解析案).
@@ -118,7 +118,7 @@ rg -n --glob "**/package.json" --glob "!**/node_modules/**" "\"playwright(-core)
 git grep -n -E "cdnScript\(|cdnUrl\(|cdnStyle\(|cdnFetchText\(" -- "src/*/gen.mjs"   # 外部載入站點;預期 25 處(不含 import 列),鍵皆須在清單內
 git grep -n "fetch(" -- src                                  # Node 端 fetch;預期僅 src/common/cdn.mjs:67
 git grep -n -E "https?://" -- src                            # 外部網址;預期除 w3.org 命名空間外僅 src/common/cdn.mjs:6 之 BASE
-git grep -n --untracked "installCdn()" -- test               # 預期 snapshot.mjs、lib.mjs、wflowchart.test.mjs、api-wpwWiring.test.mjs、unit-cdnWiring.test.mjs 各 1 處(另有 tools/cdn.mjs 之定義)
+git grep -n --untracked "installCdn()" -- test               # 預期 snapshot.mjs、lib.mjs、wflowchart.test.mjs、api-wpwWiring.test.mjs、unit-inputGuard.test.mjs、tools/adversarial.mjs 各 1 處呼叫(unit-cdnWiring.test.mjs 另有多處字串與自測;tools/cdn.mjs 為定義)
 git grep -n --untracked -E "launchChromium(Persistent)?\(|setBrowserTypeForTest\(" -- test src
 git grep -n --untracked -E "onBrowserCreated\(|routeBrowser\(" -- test src               # 預期除 unit-cdnWiring.test.mjs(守門與字串)外,程式碼僅 tools/cdn.mjs 之 installCdn 一處 wpw.onBrowserCreated(其餘為註解)
 node node_modules/w-package-tools-e2e/tools/genCdnManifest.mjs --roots test/tools/cdn.roots.mjs --out test/tools/cdn.manifest.json --check   # 連網;清單與線上內容一致
@@ -126,19 +126,19 @@ node node_modules/w-package-tools-e2e/tools/genCdnManifest.mjs --roots test/tool
 
 | 站點(外部載入) | 鍵 | 經由 | 判定 |
 |---|---|---|---|
-| `src/p1/gen.mjs:141` | mermaid10 | 頁面 `<script src>` | 已套(snapshot.mjs、wflowchart.test、wiring) |
-| `src/p2/gen.mjs:141-142` | mermaid11-esm、layout-elk-esm(含 chunk 閉包) | 頁面 `import()` | 已套 |
-| `src/p3/gen.mjs:109-110` | graphre、nomnoml | 頁面 | 已套 |
-| `src/p4/gen.mjs:38-41` | cytoscape、dagre、cytoscape-dagre、cytoscape-svg | 頁面 | 已套 |
-| `src/p6/gen.mjs:134,201-203` | g6、g-lite、g-svg | 頁面(png／svg 兩站點) | 已套 |
-| `src/p7/gen.mjs:29-30` | joint、dagre | 頁面 | 已套 |
-| `src/p8/gen.mjs:27-29` | logicflow-css、logicflow、dagre | 頁面 | 已套 |
-| `src/p8/gen.mjs:446` | logicflow-css | **Node 端 `fetch`** | 已套(R-FC-CDN-03) |
-| `src/p9/gen.mjs:21-25` | xyflow-css、react、react-dom、xyflow、dagrejs-dagre | 頁面 | 已套 |
-| `src/p10/gen.mjs:26` | elkjs | 頁面(`test/lib.mjs` 之舞台頁亦同) | 已套(p10.test.mjs、lib.mjs) |
+| `src/p1/gen.mjs:129` | mermaid10 | 頁面 `<script src>` | 已套(snapshot.mjs、wflowchart.test、wiring) |
+| `src/p2/gen.mjs:131-132` | mermaid11-esm、layout-elk-esm(含 chunk 閉包) | 頁面 `import()` | 已套 |
+| `src/p3/gen.mjs:124-125` | graphre、nomnoml | 頁面 | 已套 |
+| `src/p4/gen.mjs:42-45` | cytoscape、dagre、cytoscape-dagre、cytoscape-svg | 頁面 | 已套 |
+| `src/p6/gen.mjs:138,205-207` | g6、g-lite、g-svg | 頁面(png／svg 兩站點) | 已套 |
+| `src/p7/gen.mjs:32-33` | joint、dagre | 頁面 | 已套 |
+| `src/p8/gen.mjs:28-30` | logicflow-css、logicflow、dagre | 頁面 | 已套 |
+| `src/p8/gen.mjs:457` | logicflow-css | **Node 端 `fetch`** | 已套(R-FC-CDN-03) |
+| `src/p9/gen.mjs:22-26` | xyflow-css、react、react-dom、xyflow、dagrejs-dagre | 頁面 | 已套 |
+| `src/p10/gen.mjs:31` | elkjs | 頁面(`test/lib.mjs` 之舞台頁亦同) | 已套(p10.test.mjs、lib.mjs) |
 | p5(D2/WASM) | — | 無瀏覽器、無 CDN | 不適用 |
 
-**修前紅／修後綠**(2026-11-24 原型輪;2026-11-25 改用共用函式後同結論):斷網情境＝以預載腳本使全域 `fetch` 拒絕 http(s)、並對 `wpw.launchChromium` 回傳之 browser 之 context 掛 `route('**/*')` 一律中止外部請求.①修前(HEAD 之測試未動):`npm test` 62 passing、**311 failing**(15 分 44 秒;`ELK is not defined`、`dagre is not defined`、`Failed to fetch dynamically imported module`…);②修後:斷網強化版(`W_CDN_OFFLINE=1`〔原型輪為 `W_FC_CDN_OFFLINE`〕、全域 `fetch` 對非回送位址拒絕、Chromium 加 `--host-resolver-rules=MAP * ~NOTFOUND` 使任何主機名稱皆無法解析)全套全綠、預載腳本攔截紀錄 0 筆;③清空快取後 `npm test`(平行)全綠,`downloads.jsonl` 125 列、125 種內容各 1 列、1 個行程(發布包解開之目錄配置之冷快取全套亦同);④暖快取全套連跑皆綠.改用共用函式後最終數字見 `sgud/state/state.md`.預載腳本為一次性暫存檔(未入庫);要重做斷網驗收時,以 `NODE_OPTIONS=--import=<預載腳本>` 掛於 mocha 主行程與各 worker.
+**修前紅／修後綠**(2026-11-24 原型輪;2026-11-25 改用共用函式後同結論):斷網情境＝以預載腳本使全域 `fetch` 拒絕 http(s)、並對 `wpw.launchChromium` 回傳之 browser 之 context 掛 `route('**/*')` 一律中止外部請求.①修前(HEAD 之測試未動):`npm test` 62 passing、**311 failing**(15 分 44 秒;`ELK is not defined`、`dagre is not defined`、`Failed to fetch dynamically imported module`…);②修後:斷網強化版(`W_CDN_OFFLINE=1`〔原型輪為 `W_FC_CDN_OFFLINE`〕、全域 `fetch` 對非回送位址拒絕、Chromium 加 `--host-resolver-rules=MAP * ~NOTFOUND` 使任何主機名稱皆無法解析)全套全綠、預載腳本攔截紀錄 0 筆;③清空快取後 `npm test`(平行)全綠,`downloads.jsonl` 125 列、125 種內容各 1 列、1 個行程(發布包解開之目錄配置之冷快取全套亦同);④暖快取全套連跑皆綠.改用共用函式後最終數字見 `sgud/state/state_rounds_202612.md`.預載腳本為一次性暫存檔(未入庫);要重做斷網驗收時,以 `NODE_OPTIONS=--import=<預載腳本>` 掛於 mocha 主行程與各 worker.
 
 **變異驗證(2026-11-26,啟動後鉤子接線;就地改檔、跑後以存檔副本還原並逐檔 `cmp` 驗證相同)**:10 類皆轉紅、0 存活——①舊接線(橋接檔仍以 `setBrowserTypeForTest` 替身自包、不掛鉤子;即修前紅,新測試 6 紅;以下①~⑧之紅燈數皆為補⑨⑩案前之實測)②橋接檔不掛鉤子(`restoreHook = () => {}`;8 紅,含 R-FC-CDN-02 三處啟動出口、替身直呼 `next()`、鉤子已掛、失敗語意、還原;另以「啟動加死 proxy」版之 `api-wpwWiring` 真路徑案證明該案獨自轉紅〔頁面載不到繪圖庫:`ELK is not defined`〕,正確橋接檔下同版為綠,過程不連真來源)③鉤子不對 target 呼叫 `cdn.routeBrowser`(`(t) => {}`;7 紅,含靜態盤點之 `bridgeRoutes`)④還原函數不撤鉤子(1 紅:還原後假物件仍使啟動 reject `E_LAUNCH_HOOK`)⑤還原函數不還原 `fetch`(1 紅)⑥`installCdn()` 非冪等、重複呼叫不回傳同一還原函數(1 紅)⑦測試檔於替身內自包 `cdn.routeBrowser(await next())`(靜態盤點 1 紅;行為案仍綠,因 `routeBrowser` 對同一 browser 冪等,故此類只有靜態盤點抓得到)⑧他測試檔自行註冊 `onBrowserCreated`(靜態盤點 1 紅)⑨還原函數之身分守衛移除(舊還原函數於重裝後使旗標歸零;1 紅)⑩`patchFetch` 失敗時不撤回已掛之鉤子(1 紅:殘留鉤子使假物件啟動 reject).⑨⑩為獨立複審指出「兩者原無測試」後補案.**以改前之測試檔(unit-cdnWiring、api-wpwWiring)對新橋接檔重跑**:僅舊靜態守門(寫死「橋接檔含 `setBrowserTypeForTest`」)1 紅,其餘 31 案綠;再對新橋接檔套用變異④⑤⑥組合,仍為同一 31 綠 1 紅——改前之測試抓不到還原／冪等之缺陷,新案補到洞.注意:挑案之 `--grep` 須涵蓋「對照表以外之外部網址」案(其於未路由時會讓頁面直連真來源),本輪一次疏漏見經驗.
 **變異驗證(2026-11-25,舊接線,已過時;該些接線改為啟動後鉤子)**(鏡像根 `./tmp`,不動 repo;基準 12 案全綠;錨點不存在或不唯一即報失敗):19 項接線變異全轉紅、0 存活——`snapshot.mjs`／`lib.mjs`／`wflowchart.test.mjs`／`api-wpwWiring.test.mjs` 未呼叫 `installCdn()`、wiring 走真路徑之 `next()` 未包裝、wiring 另有一處未包裝之 `next()`、橋接檔之 `launch` 替身未呼叫 `routeBrowser`／回傳未包裝之 browser、橋接檔未呼叫 `cdn.patchFetch()`、橋接檔未設 `allowLoopback: false`、`cdn.mjs` 版本與清單不一致、`cdn.roots.mjs` 之網址與 `cdn.mjs` 不同、清單少一個 chunk 檔、清單 sha256 被改、`src` 含接縫字樣、`snapshot.mjs` 之 `after` 不檢查違規／取得點未掛 `cdn.hookTimeoutMs`／未取 `violationMark`、`p10.test.mjs` 之 `before` 不呼叫 `cdn.ensure()`.共用庫本身之機制(鎖、取得、路由、補丁)之變異由該庫之測試與變異(119 項)涵蓋.變異腳本為一次性暫存檔(未入庫);要重做時於 `./tmp` 建鏡像根(複製 `test/` 與 `src/`)逐項改鏡像檔再跑 `unit-cdnWiring.test.mjs`.
@@ -182,3 +182,96 @@ git grep -n -i -E "elkjs|layout-elk" -- "src/*.mjs"                 # 使用 ELK
 - `hasCycle` 依邊之端點 id 判定;只在「葉節點提升到容器」後才成環之圖不算含環,走原路徑.
 
 **變異驗證**(2026-12-08):改動行位於 `PAGE_HTML` template literal 內,機械變異產生 0 項,改以 `mutcheck --custom` 手列 12 項(拿掉排序、條件之 5 種改法、比較反向、改依 id 排、數據序表漏群組／漏葉節點／一律 0、容器之序改取群組節點與直接成員之最小序),對 `unit-p10CycleOrder.test.mjs` + `p10.test.mjs` 全數擊殺.
+
+## 規則 5:輸入只在入口檢查與正規化(2026-12-22,fc1033)
+
+**規則**:`src/common/normalize.mjs` 之 `normalizeInput(inp, mode)` 為唯一之輸入檢查與正規化處,`src/WFlowchart.mjs` 於 `await LOADERS[m]()` 之前呼叫一次;各產線(`gen.mjs`、`page9.html`)只收其輸出,不得自行補預設或判斷缺漏,只做該引擎之轉換.新增輸入欄位者在此檔加檢查,並補 `test/unit-inputGuard.test.mjs` 之無效輸入表與 README〈Input data〉.
+
+| 條 | 規則 | 測試 |
+|---|---|---|
+| R-FC-INPUT-01 | 失敗訊息一律 `invalid <欄位路徑>: <固定英文>`,不含給入之值(可含陣列索引);失敗時不啟動瀏覽器、不載入引擎 | `unit-inputGuard.test.mjs`(無效輸入表,假瀏覽器計啟動次數 0) |
+| R-FC-INPUT-02 | `id`／`from`／`to`／`group`:非空字串或有限數,轉字串;`id` 不得重複;端點須為節點 id;`group` 須為群組節點(`cls` 結尾 G／G2)之 id;群組包含不得成環 | 同上;`api-adv-p*.test.mjs` 之成環案(10 產線各 2 案) |
+| R-FC-INPUT-03 | `label`／`title`／`items[j]`:字串或有限數;`label` 未給而有 `title` 取衍生值,兩者皆無為空字串 | `unit-inputGuard.test.mjs` |
+| R-FC-INPUT-04 | 回傳新物件,不改動呼叫端物件 | 同上 |
+| R-FC-INPUT-05 | `cls` 以 `Object.hasOwn` 查色票;不在色票者改固定類別名 `clsOther`(保留 G／G2 字尾),使用端字串不進入引擎語法 | 同上;`api-adv-p*.test.mjs` 之 cls 位置 |
+| R-FC-INPUT-06 | `dir`:`TB`、`LR` 各產線;`BT`、`RL` 為 `MODES_ALL_DIR`(p3、p10 以外之八條產線,與各引擎實際能畫者一致);其他值 `TB` | `unit-inputGuard.test.mjs`、`unit-engineData.test.mjs`(交給引擎之方向)、`api-drawn.test.mjs`(實際畫出之方向) |
+| R-FC-INPUT-07 | `opt.mode`、`opt.output` 以 wsemi `getOptReader` 之 `rd.enum` 讀(跨套件規格〈輸入參數之檢測機制〉S3、K3):不在列舉內者取預設,`opt.debug` 時警告;只有兩個有效值不能並用(p9 與 svg)才 reject | `unit-inputGuard.test.mjs` |
+| R-FC-WAIT-01 | `page.waitForFunction` 之逾時寫在第三個引數(第二個是傳入頁面之資料):`waitForFunction(fn, null, { timeout })` | `unit-engineData.test.mjs`(各產線實際交給頁面之逾時) |
+
+**盤點指令**(站點全集):
+
+```
+git grep -n --untracked "normalizeInput(" -- src                                  # 預期 2:normalize.mjs 定義、WFlowchart.mjs 呼叫
+git grep -n --untracked -E "\.(cls|dir|label|items|title)\s*(\|\||\?\?)" -- "src/p*"   # 預期 3:p10 之 n.title||n.label 兩處(富節點標題之呈現選擇)、p4 之 ed.label || undefined(引擎格式),皆非補缺漏
+```
+
+## 規則 6:以識別字為鍵之查表一律 `Map`(2026-12-22,fc1033)
+
+**規則**:以節點 id、群組 id、引擎識別字、使用端字串為鍵者,Node 端與頁內程式(含 `page9.html`)一律用 `Map`／`Set`;`opt.mode` 以 `rd.enum` 比對、色票以 `Object.hasOwn` 查.
+
+| 條 | 規則 | 測試 |
+|---|---|---|
+| R-FC-ID-01 | 本套件自寫之查表不得以一般物件存 id | `api-adv-p*.test.mjs` 之識別字案(29 值 × 節點／群組／cls／clsG) |
+| R-FC-ID-02 | 引擎內部以一般物件存 id 者(cytoscape、G6、JointJS、LogicFlow、dagre／graphlib)交給引擎前經 `safeIds(data)`:只有撞到 `Object.prototype` 成員或 `length` 之 id 改別名,無此類 id 時原物件原樣傳回(產出不變) | 同上 |
+| R-FC-ID-03 | 以識別字組引擎語法者(mermaid p1／p2、D2 p5)一律經 `src/common/qid.mjs` 之 `createQid()`(唯一一份) | 同上(只差標點而同名之兩 id) |
+
+**盤點指令**:
+
+```
+git grep -n --untracked "safeIds(" -- src                                              # 預期 6:定義＋p4、p6、p7、p8、p9
+git grep -n --untracked "createQid()" -- src                                           # 預期 4:定義＋p1、p2、p5
+git grep -n --untracked -E "\[[A-Za-z]+\.(id|parent|group|source|target)\]" -- "src/*.mjs" "src/*.html"   # 預期 0
+```
+
+## 規則 7:嵌入頁面之資料一律經 `toScript`(2026-12-22,fc1033)
+
+**規則**:傳入頁內之資料優先以 `page.evaluate` 之引數傳;寫進 inline `<script>` 本體之插值一律為整個 `toScript(...)` 呼叫(`src/common/toScript.mjs`,唯一一份:`JSON.stringify` 後把 `<`、U+2028、U+2029 改 `\u` 跳脫);不得以字串串接組 script、不得用 `addScriptTag`／`addInitScript`.HTML 屬性上之 CDN 網址(`<script src="…">`)不在此限.
+
+**測試**:`test/unit-inlineScript.test.mjs`(掃描器先以正反例自測,再掃全 `src/`;站點全集為有 inline script 本體之 9 檔:`p1`、`p2`、`p3`、`p4`、`p6`、`p7`、`p8`、`p10` 之 `gen.mjs` 與 `p9/page9.html`,新增站點須改測試之清單).
+
+**盤點指令**:
+
+```
+git grep -n -E "toScript\(" -- src                                    # 插值站點
+git grep -n -E "JSON\.stringify\(" -- "src/*.mjs" "src/*.html"          # 逐一確認非用於組 inline script
+```
+
+## 規則 8:標籤一律照字面顯示(2026-12-22,fc1033)
+
+**規則**:任何標籤(節點、菱形、群組、邊、`title`、`items`)之畫面文字等於輸入(換行與空白之既有處理除外),不被當成標記或引擎語法,不執行.各引擎各寫自己之跳脫,新增標籤輸出站點須經下表之跳脫.
+
+| 產線 | 引擎如何解讀文字 | 處置 |
+|---|---|---|
+| p1、p2 | mermaid 語法(引號、實體碼 `#35;`、HTML) | `src/common/mermaidText.mjs`(`" # & < >` 與反引號改 mermaid 實體寫法;空字串改單一空白);節點、菱形、`subgraph` 標題、邊標籤皆加引號;p1 換行為 `<br/>`;`genSvg` 把 `<br>` 補成合法 XML `<br/>` |
+| p3 | nomnoml 語法(`[ ] | ; \`、開頭 `<`) | 含語法字元之列以私用區佔位字代入 DSL,渲染與量測時換回原文(`literals` 表;`renderSvg` 須給 `document` 才以畫布量字,否則框寬依佔位字而算錯,`api-drawn.test.mjs` 之框寬案);空白標籤各給唯一佔位;節點以標籤之首個非空行為識別子,該行與前面之節點相同者改以唯一佔位字代入,每個節點各畫一框(`api-drawn.test.mjs`) |
+| p4 | cytoscape 畫布文字,不解讀 | 免跳脫;空白標籤之節點另給固定尺寸(類別 `blankNode`) |
+| p5 | D2 雙引號字串 | `gen.mjs` 之 `esc`(`\ " $` 前加 `\`,換行寫 `\n`) |
+| p6 | G6 畫布文字,不解讀;`@antv/g-svg` 輸出 `\|` 有誤 | `genSvg` 以佔位字保留 `\|`(`holdPipe`) |
+| p7、p8、p9 | SVG `<text>`／React 文字節點,不解讀 | 免跳脫 |
+| p10 | 自寫 SVG,`foreignObject` 內為 HTML | `gen.mjs` 之 `esc`(頁內唯一一份,`& < >`)套於所有文字 |
+
+**測試**:`api-adv-p*.test.mjs` 之標籤案(29 標籤 × 6 位置:SVG／DOM 文字等於輸入、無 `img`／`script`、頁內旗標未設、XML 合法、無多出文字).
+
+**盤點指令**:
+
+```
+git grep -n -E "mermaidText\(|esc\(|holdPipe\(|token\(" -- "src/*.mjs"
+git grep -n -E "innerHTML|textContent" -- "src/*.mjs" "src/*.html"      # 寫入端逐一確認文字已跳脫或以 textContent 寫入
+```
+
+## 規則 9:改動範圍 → 測試檔
+
+改碼中途先跑下表所列,交付前跑全套 `npm test`;不確定屬哪一列者跑全套.
+
+**改 `src/` 任一檔皆先跑 `unit-engineData`**(假瀏覽器,約 4 秒,不需引擎檔):①`src/common` 之行為(輸出逐欄比對);②十條產線交給引擎之資料(頁面引數、頁面 HTML、D2 原始碼、輸出結果)逐字等於 `test/golden/engineCalls.json`(夾具 `test/tools/engineFixtures.mjs`,44 組).有意改變交給引擎之資料時,以 `node test/tools/genEngineCalls.mjs` 重產 golden,差異逐列核對後列入該輪報告;不得為轉綠而重產.
+
+| 改動範圍 | 測試檔 |
+|---|---|
+| `src/common/normalize.mjs`、`derive.mjs`、`palette.mjs`、`src/WFlowchart.mjs` | `unit-inputGuard`、`wflowchart`、`p1`～`p10`、`api-adv-p1`～`p10` |
+| `src/pN/` 內檔 | `pN`、`api-adv-pN`、`unit-inlineScript`(p10 另加 `unit-p10CycleOrder`) |
+| `src/common/mermaidText.mjs` | p1、p2 之列 |
+| `src/common/qid.mjs` | p1、p2、p5 之列 |
+| `src/common/safeIds.mjs` | p4、p6～p9 之列 |
+| `src/common/toScript.mjs` | `unit-inlineScript`、p1～p4、p6～p8、p10 之列 |
+| `src/common/launchBrowser.mjs` | `api-wpwWiring`、`unit-wpwOnly`、全部產線 |
+| `src/common/cdn.mjs`、`test/tools/cdn*` | `unit-cdnWiring`、全部產線 |

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url'
 import { dirname, resolve } from 'path'
 import pixelmatch from 'pixelmatch'
 import { PNG } from 'pngjs'
-import { deriveLabels } from '../src/common/derive.mjs'
+import { normalizeInput } from '../src/common/normalize.mjs'
 import { CASES } from './cases.mjs'
 import { FIGURES } from './figures.mjs'
 import { cdn, installCdn } from './tools/cdn.mjs'
@@ -19,10 +19,10 @@ const __dir = dirname(fileURLToPath(import.meta.url))
 const MAXDIFF = 60   // PNG 容許之反鋸齒雜訊像素上限(真 regression 量級遠超此)
 const UPDATE = process.env.UPDATE_BASELINE === '1' || process.env.UPDATE_BASELINE === 'true'
 
-// 測試輸入(同 p10): 合成案數據為原始形(rich 節點無 label), genPng 合約要求 caller 先衍生 → clone 後 deriveLabels
+// 測試輸入(同 p10): genPng 只收正規化後之資料, 經與公開入口相同之 normalizeInput(依產線決定可用之 dir)
 const items = [
-    ...CASES.map(c => ({ name: c.name, data: () => deriveLabels(structuredClone(c.data)), kind: '合成' })),
-    ...FIGURES.map(f => ({ name: f.key, data: () => structuredClone(f.data), kind: '範例圖' })), //figures.mjs 已衍生
+    ...CASES.map(c => ({ name: c.name, data: c.data, kind: '合成' })),
+    ...FIGURES.map(f => ({ name: f.key, data: f.data, kind: '範例圖' })),
 ]
 
 // PNG 像素比對(反鋸齒容差): 回 { same, detail }
@@ -58,7 +58,7 @@ export function definePngSuite(mode, genPng, opt = {}) {
         for (const tc of items) {
             it(`[${tc.kind}] ${tc.name}`, async function() {
                 if (opt.timeout) this.timeout(opt.timeout)
-                const png = await genPng(tc.data())
+                const png = await genPng(normalizeInput(tc.data, mode))
                 assert.ok(Buffer.isBuffer(png) && png[0] === 0x89 && png[1] === 0x50, '非合法 PNG Buffer')
                 const pngP = resolve(SNAP, tc.name + '.png')
                 if (UPDATE || !fs.existsSync(pngP)) { fs.writeFileSync(pngP, png); return }

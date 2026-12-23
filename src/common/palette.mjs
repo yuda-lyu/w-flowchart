@@ -30,5 +30,5 @@ export const FONT = '\'Microsoft JhengHei\', sans-serif'
 
 // 工具:判斷 cls 是否為群組容器
 export const isGroupCls = cls => /G2?$/.test(cls || '')
-// 工具:取某 cls 之色票(查無則回 blue)
-export const colorOf = cls => PALETTE[cls] || PALETTE.blue
+// 工具:取某 cls 之色票(查無則回 blue); 只查色票自身之鍵(cls 'constructor' 等不得取到原型鏈)
+export const colorOf = cls => Object.hasOwn(PALETTE, cls) ? PALETTE[cls] : PALETTE.blue

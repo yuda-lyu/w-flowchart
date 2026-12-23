@@ -9,6 +9,7 @@ import { dirname } from 'path'
 import fs from 'fs'
 
 import { cdnScript, cdnStyle } from '../common/cdn.mjs'
+import { safeIds } from '../common/safeIds.mjs'
 
 const __dir = dirname(fileURLToPath(import.meta.url))
 // React / ReactDOM / @xyflow/react(UMD, 含 css)/ @dagrejs/dagre 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
@@ -31,7 +32,8 @@ function getHtml() {
 //   標籤「不預折」, 原樣傳入, 由 page9.html 量測 div(max-width + overflow-wrap)自然折行:
 //   中文於字間斷行、英數 token 於空白/標點斷, 不會攔腰斷字; diamond 由 kind 自動成菱形; dashed 邊保留; dir → dagre rankDir。
 //   nodesep/ranksep 為通用常數(非逐圖客製), 控制節點/層間距。
-function translate(data) {
+function translate(raw) {
+    const data = safeIds(raw)
     const nodes = data.nodes.map((n) => {
         const o = { id: n.id, label: n.label, kind: n.cls }
         if (n.group) o.parent = n.group
@@ -43,7 +45,7 @@ function translate(data) {
         if (e.kind === 'dashed') o.dashed = true
         return o
     })
-    return { layout: 'dagrec', rankDir: data.dir || 'TB', nodesep: 38, ranksep: 44, nodes, edges }
+    return { layout: 'dagrec', rankDir: data.dir, nodesep: 38, ranksep: 44, nodes, edges }
 }
 
 // 單張渲染: 輸入正規化繪圖數據(結構同 FIGURES[n].data), 回傳 PNG 的 Node Buffer
@@ -55,7 +57,7 @@ export async function genPng(data, opt = {}) {
         page.on('pageerror', e => errs.push(e.message))
         page.on('console', m => { if (m.type() === 'error') errs.push('c:' + m.text().slice(0, 200)) })
         await page.setContent(getHtml(), { waitUntil: 'load' })
-        await page.waitForFunction(() => document.title === 'READY' || document.title === 'FAIL', { timeout: 60000 }).catch(() => {})
+        await page.waitForFunction(() => document.title === 'READY' || document.title === 'FAIL', null, { timeout: 60000 }).catch(() => {})
         const boot = await page.evaluate(() => ({ t: document.title, err: window.__err }))
         if (boot.t !== 'READY') throw new Error('BOOT FAIL :: ' + boot.err + ' | ' + errs.slice(0, 6).join(' | '))
         const spec = translate(data)

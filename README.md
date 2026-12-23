@@ -24,7 +24,7 @@ A package for flowchart.
 
 | 名稱 | 參數 | 說明 |
 | --- | --- | --- |
-| WFlowchart | inp, [inp.dir], inp.nodes, inp.edges, [opt], [opt.mode], [opt.output] | 產製流程圖 PNG |
+| WFlowchart | inp, [inp.dir], inp.nodes, inp.edges, [opt], [opt.mode], [opt.output], [opt.debug], [opt.funLog] | 產製流程圖 PNG |
 
 <!-- wpt:api:end -->
 
@@ -115,6 +115,54 @@ fs.writeFileSync('flowchart.svg', svg)
 label 換行行為(p10):label 過寬時會依最大寬度自動斷行(中文於字間、英數於空白/標點,不會攔腰斷字);label 內可用 `\n` 強制換行(節點、群組標題、菱形與邊標籤皆支援),其餘空白照常摺疊。其他產線(p1~p9)之換行行為依各引擎而定。
 
 節點順序與回邊(p10):圖含循環時,以 `nodes` 之順序判定回邊——根層上序在後者指向序在前者之邊(不論是否在環上)視為回邊,其餘沿流向排列;群組以其群組節點在 `nodes` 中之位置參與排序,故群組節點應宣告於它在流程中應出現之處(其上游節點之後)。巢狀群組內部之循環仍由排版引擎自行決定回邊。**行為變更**:含循環且根層有葉節點宣告在某群組節點之前之圖,版面可能與舊版不同(舊版一律把群組排在葉節點之前判定,該葉節點指向群組成員之邊會被畫成反向);不含循環之圖輸出不變。
+
+## Input data
+
+`WFlowchart(inp, opt)` checks `inp` and `opt` once, before any engine is loaded, and never modifies the caller's objects. A rejection is an `Error` with a fixed message that does not contain the given values (it may contain the array index, e.g. `invalid inp.nodes[3].group: must be the id of a group node`).
+
+| Field | Accepted | Otherwise the message is `invalid <field>: …` |
+| --- | --- | --- |
+| `inp` | object with `nodes` and `edges` | `must be an object with nodes and edges` |
+| `inp.nodes` | non-empty array | `must be a non-empty array` |
+| `inp.edges` | array, may be empty | `must be an array` |
+| `inp.nodes[i]`, `inp.edges[i]` | plain object | `must be a plain object` |
+| `inp.nodes[i].id` | non-empty string or finite number, converted to string (`1` and `'1'` are the same id) | `must be a non-empty string or a finite number`; `must be unique` |
+| `inp.nodes[i].group` | absent, or the id of a group node (`cls` ending in `G` or `G2`); groups may nest but not form a cycle | `must be a non-empty string or a finite number`; `must be the id of a group node`; `must not form a containment cycle` |
+| `inp.nodes[i].label`, `.title`, `.items[j]` | string or finite number, or absent. Without `label`, a node with `title` shows `title (item1/item2)`; without both it shows nothing | `must be a string or a finite number` |
+| `inp.nodes[i].items` | array; any other value counts as absent | — |
+| `inp.nodes[i].cls` | palette key of `src/common/palette.mjs`; anything else gets the default look (still a group when it ends in `G` or `G2`) | — |
+| `inp.edges[i].from`, `.to` | the id of a node | `must be a non-empty string or a finite number`; `must be the id of a node` |
+| `inp.edges[i].label` | string or finite number, or absent | `must be a string or a finite number` |
+| `inp.dir` | `TB` and `LR` in every mode, `BT` and `RL` in every mode except `p3` and `p10`; anything else is `TB` | — |
+
+| Option | Accepted | Default |
+| --- | --- | --- |
+| `opt.mode` | `'p1'` to `'p10'`, exactly as written | `'p10'` |
+| `opt.output` | `'png'` or `'svg'`, exactly as written; `'svg'` together with mode `p9` is rejected with `invalid opt.output: mode p9 supports 'png' only` | `'png'` |
+| `opt.debug` | `true` prints a warning when a given option is not accepted and the default is used | `false` |
+| `opt.funLog` | function `(msg, { fn, reason, key }) => {}` that receives the warning instead of `console.warn` | `null` |
+
+An option with any other value does not reject the call: the default is used.
+
+**Labels are always displayed literally.** Node, diamond, group, edge, `title` and `items` texts appear exactly as given in every mode: HTML tags, entities, Markdown and the syntax of the drawing engines are not interpreted and nothing in a label is executed. `\n` still forces a line break where the engine supports it.
+
+Known limit of a single engine:
+- `p1` (mermaid 10) cannot draw an edge from a group to itself; the call rejects.
+
+## Breaking changes
+
+### After 1.0.108
+
+| Before | Now | What to do |
+| --- | --- | --- |
+| Invalid input gave a different result in each mode: a node whose `group` was unknown or not a group vanished silently, `p5` drew an extra node for an unknown edge endpoint, `p5` kept only the last of two nodes with the same id | The call rejects with a fixed message before any engine is loaded (see the table above) | Give unique ids, let `from` and `to` name existing nodes, let `group` name a group node, remove containment cycles |
+| Messages were in Chinese and contained the given value, e.g. `mode[p9] 不支援 svg 輸出, …` | Fixed English messages without the given values | Update code that compares messages |
+| An unknown `opt.mode` or `opt.output` string rejected the call; valid ones were trimmed and case-insensitive (`' P3 '`) | An option that is not exactly one of the accepted values means the default (`'p10'`, `'png'`) | Give `opt.mode` and `opt.output` exactly as listed; set `opt.debug` to `true` to see a warning |
+| A node without `label` and `title` showed the text `undefined`; other non-string values were passed to the engine | It shows nothing; values that are not strings or finite numbers are rejected | Convert such values to strings before the call |
+| Parts of labels were read as markup or engine syntax: for example HTML and entities in `p1` and `p2`, `[ ] \| ; \` in `p3`, `"` or `\` breaking `p5`; in `p1` a label containing `</script>` could run script in the rendering page | Labels are displayed literally | Remove markup from labels; use `\n` for a line break |
+| An unknown `cls` reached the engine | It only selects the default look | Use a palette key to get a colour |
+| `p4` did not show a node with a blank label, nor its edges | They are drawn | — |
+| `p3` drew nodes with the same label (or the same first line) as one box | Every node has its own box | — |
 
 ## Documentation
 To view documentation or get support, visit [docs](https://yuda-lyu.github.io/w-flowchart/w-flowchart.html).

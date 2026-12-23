@@ -15,7 +15,8 @@
 
 - **節點**：每個 `node` 轉成 `{ data: { id, label, parent }, classes }` 元素。
   - `parent` 直接取自 `nd.group`；若 `nd.group` 為 falsy（無所屬群組），`parent` 為 `undefined`，Cytoscape 視為根節點。
-  - `classes` 直接取自 `nd.cls`（如 `green`、`diamond`、`blueG` 等），用於後續 style selector 指派顏色與形狀。
+  - `classes` 直接取自 `nd.cls`（如 `green`、`diamond`、`blueG` 等），用於後續 style selector 指派顏色與形狀；空白標籤之節點另加 `blankNode`（固定 40×24，否則寬高取自標籤而為 0，節點與其邊皆不畫）。
+  - 與 `Object.prototype` 成員同名之 id 先改名（`common/safeIds.mjs`），顯示文字不受影響。
 - **邊**：每條 `edge` 轉成 `{ data: { source, target, label }, classes }` 元素。
   - `ed.kind === 'dashed'` 時 `classes` 設為 `'dashed'`，否則為 `undefined`，套用虛線樣式。
 

@@ -22,6 +22,7 @@
 
 - **群組容器**：`cls` 結尾為 `G` 或 `G2`（由 `isGroupCls()` 判別）的節點轉為 G6 `combos`，類型固定為 `'rect'`，`combo` 欄位設為父容器 id（支援巢狀容器，如 DET in CORE、FES in FE）。填色取 `colorOf(nd.cls).fill`，`fillOpacity: 0.3`，標籤置頂（`labelPlacement: 'top'`），`labelFontFamily` 設為 `FONT`（原則1）。`style.zIndex` 設為 `COMBO_Z`（原則2，墊最底）。
 - **一般節點**：其餘節點轉為 G6 `nodes`。`palette.mjs` 中 `shape === 'diamond'`（即 `cls: 'diamond'`）的節點類型為 `'diamond'`，其餘為 `'rect'`（圓角 `radius: 6`）。`combo` 欄位設為 `nd.group`（所屬容器 id）。節點本體不透明（`fillOpacity` 預設 1），不特別設定 `zIndex`（沿用預設，居於 combo 之上）。
+- **識別字與文字**：與 `Object.prototype` 成員同名之 id 先改名（`common/safeIds.mjs`）；SVG 輸出時 `|` 以佔位字代入再換回（`@antv/g-svg` 之文字跳脫會把 `|` 寫成 `'`）。
 - **節點尺寸**：由 `measure(label)` 通用公式推算，不逐圖手填：
   - 寬：各行字符逐字累加（CJK 含 `（）／` 每字 15.5 px，英數/符號每字 8.5 px），取最長行 + 左右內距 34 px。
   - 高：行數 × 26 px + 上下內距 20 px。
