@@ -6,6 +6,7 @@ import { PALETTE } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
 import { toScript } from '../common/toScript.mjs'
 import { safeIds } from '../common/safeIds.mjs'
+import { drawPage } from '../common/drawPage.mjs'
 
 // @joint/core + dagre 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 
@@ -361,49 +362,40 @@ function renderFig(els, rankDir, sep){
       if (!isFinite(minGap)) minGap = 999
       resolve({ ok: true, w: Math.round(P.options.width), h: Math.round(P.options.height),
         collisions: collisions, minGap: Math.round(minGap), details: details })
-    } catch(e){ resolve({ ok: false, err: String(e.message || e), stack: String(e.stack) }) }
+    } catch(e){ resolve({ ok: false, err: String(e.message || e) }) }
   })
 }
 window.renderFig = renderFig
 window.__ready = true
 </script></body></html>`
 
-// 渲染單張至就緒頁面(#paper svg 已完成排版渲染), 回傳 {browser,page,res}(res 含 fitToContent 後之 w/h);
-//   caller 負責 close browser。渲染失敗(res.ok=false)或例外時, 先 close browser 再 rethrow。
-async function renderFigPage(data) {
+// 渲染單張(#paper svg 已完成排版渲染)後以 grab(page, res) 取結果(res 含 fitToContent 後之 w/h); 自帶瀏覽器生命週期
+async function renderFigPage(data, grab) {
     const browser = await launchBrowser()
     try {
-        const page = await browser.newPage({ deviceScaleFactor: 2 })
-        const errs = []
-        page.on('pageerror', ex => errs.push(ex.message))
-        page.on('console', m => { if (m.type() === 'error') errs.push('c:' + m.text()) })
-        await page.setContent(html, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__ready, null, { timeout: 60000 }).catch(() => {})
-        await page.evaluate(() => document.fonts && document.fonts.ready)
+        return await drawPage(browser, { label: 'p7', html, fn: 'renderFig', ready: () => window.__ready, timeout: 60000, pageOpt: { deviceScaleFactor: 2 } }, async (page) => {
+            await page.evaluate(() => document.fonts && document.fonts.ready)
 
-        // 緊湊固定間距(同批次流程基準, 見下方說明)
-        const SEP = { nodesep: 32, ranksep: 48 }
-        const { els, rankDir } = translate(data)
-        const res = await page.evaluate(([e, rd, s]) => window.renderFig(e, rd, s), [els, rankDir, SEP])
-        if (!res.ok) throw new Error(res.err + (res.stack ? '\n' + res.stack : ''))
-        return { browser, page, res }
+            // 緊湊固定間距(同批次流程基準, 見下方說明)
+            const SEP = { nodesep: 32, ranksep: 48 }
+            const { els, rankDir } = translate(data)
+            const res = await page.evaluate(([e, rd, s]) => window.renderFig(e, rd, s), [els, rankDir, SEP])
+            if (!res.ok) throw new Error(res.err)
+            return await grab(page, res)
+        })
     }
-    catch (err) {
+    finally {
         await browser.close()
-        throw err
     }
 }
 
 // genPng(data, opt) — 單張渲染:輸入正規化繪圖數據({dir,nodes,edges}, caller 已先做 label 衍生),
 //   重用上方 translate/HTML/渲染管線, 回傳 PNG 之 Node Buffer(caller 自行決定寫檔或其他用途)。
 export async function genPng(data, opt = {}) {
-    const { browser, page } = await renderFigPage(data)
-    try {
+    return await renderFigPage(data, async (page) => {
         const el = await page.$('#paper svg')
         return await el.screenshot()
-    } finally {
-        await browser.close()
-    }
+    })
 }
 
 // genSvg(data, opt) — 單張渲染 → standalone SVG 字串:
@@ -415,8 +407,7 @@ export async function genPng(data, opt = {}) {
 //   svg 內已含 JointJS 自身注入之 <style>(non-scaling-stroke), outerHTML 序列化時隨之保留, 無需另行處理。
 //   &nbsp; 正規化為 &#160; 使其為合法 XML。
 export async function genSvg(data, opt = {}) {
-    const { browser, page, res } = await renderFigPage(data)
-    try {
+    return await renderFigPage(data, async (page, res) => {
         let outer = await page.$eval('#paper svg', el => el.outerHTML)
         outer = outer.replace(/^<svg([^>]*)>/, (m0, attrs) => {
             let a = attrs
@@ -427,7 +418,5 @@ export async function genSvg(data, opt = {}) {
             return `<svg${a}>`
         })
         return outer.replace(/&nbsp;/g, '&#160;').trim()
-    } finally {
-        await browser.close()
-    }
+    })
 }

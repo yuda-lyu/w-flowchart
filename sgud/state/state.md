@@ -2,12 +2,13 @@
 
 本檔記當前已開發功能之最新狀態:各功能做到哪裡、對應之規則帳本條目與測試檔、已知缺口與待辦、最近一次驗證或發布之版本.只記現況,不寫過程(過程寫入`sgud/exp/experience.md`).規則帳本為藍圖(`sgud/rule/rulebook.md`),兩者比對即知尚未做到者.
 
-## 最近一次驗證(fc1033,2026-12-22:輸入入口檢查與正規化、以 id 查表用 Map、標籤照字面顯示)
+## 最近一次驗證(2026-12-24:產圖失敗之訊息帶出原因與 CDN 網址)
 
-- 套件版號 1.0.108(本輪未改版、未發布、未提交;`dist/`、`script.txt`、版本、標準圖皆 0 改動).
+- 套件版號 1.0.109;規則帳本規則 10 之改動未發布(`dist/` 仍為 1.0.109 之產物),標準圖 0 改動.
+- 不起真瀏覽器之測試已跑:`unit-renderFail` 67、`unit-engineData` 29、`unit-inputGuard` 101、`unit-inlineScript` 5、`unit-wpwOnly` 4、`unit-cdnWiring`(R-FC-CDN-02 以外)14、`api-wpwWiring`(真瀏覽器 1 案以外)19,皆通過.
+- **待跑**:以真瀏覽器渲染之測試檔(`p1`～`p10`、`api-adv-p1`～`p10`、`api-drawn`、`wflowchart`、`unit-p10CycleOrder`、`unit-cdnWiring` 之 R-FC-CDN-02、`api-wpwWiring` 之真瀏覽器案);交付前跑全套.
+- 前一次全套 `npm test`(2026-12-22,規則 5~8):1291 passing、0 failing、1 pending(p1 群組之自我迴圈).
 - 十條產線同一套規則(規則帳本規則 5~8);改動範圍 → 測試檔見規則 9(含交給引擎之資料 golden:`test/unit-engineData.test.mjs`).歷輪紀錄見 `state_rounds_202612.md`.
-- 有效輸入交給引擎之資料與改前逐字相同(p2 僅菱形標籤改為加引號之 17 案);既有 PNG 快照 0 重產.
-- 全套 `npm test`:**1291 passing、0 failing、1 pending**(2026-12-22,約 8 分;pending 為 p1 群組之自我迴圈).
 
 ## 功能與狀態
 
@@ -18,6 +19,7 @@
 | 以節點／群組／引擎識別字為鍵一律 `Map`(頁內程式同) | 已完成 | 規則 6(R-FC-ID-01~03) | `test/api-adv-p*.test.mjs` |
 | 嵌入頁面之資料經共用函式(`src/common/toScript.mjs`;原始碼掃描守門) | 已完成 | 規則 7 | `test/unit-inlineScript.test.mjs` |
 | 標籤各引擎各自跳脫、一律照字面顯示 | 已完成 | 規則 8 | `test/api-adv-p1~p10.test.mjs`(每格:29 標籤 × 6 位置) |
+| 產圖失敗之訊息帶出原因與 CDN 網址(`src/common/drawPage.mjs`,九條瀏覽器產線共用;CDN 請求與 `cdnFetchText` 皆有時限) | 已完成 | 規則 10(R-FC-FAIL-01~05) | `test/unit-renderFail.test.mjs` |
 | p1~p9 渲染回歸(PNG 快照基準) | 已涵蓋 16 合成案 + 12 範例圖,基準為 `test/pics/<mode>/<案>.png` | 規則 1 | `test/snapshot.mjs`(共用層)經各 `pN.test.mjs` 調用 |
 | p10 渲染回歸(結構不變量 + SVG 逐字 + PNG 快照) | 已涵蓋合成案、菱形、方位、真圖,另含菱形 13 種進出組合單元驗證 | 規則 1 | `test/p10.test.mjs` |
 | p10 含環圖之回邊依數據之節點順序(根層) | 已完成;巢狀容器內部之環不依數據序(見已知缺口) | 規則 4(R-FC-P10-ORDER-01~04) | `test/unit-p10CycleOrder.test.mjs` |
@@ -31,7 +33,7 @@
 - **p1 群組之自我迴圈**:mermaid 10.9.6 之 dagre 佈局無法畫(引擎限制),對抗案例列 pending.
 - **p5 字型覆寫對 `font-family="…"` 屬性之處理**:替換值含雙引號,D2 若改以屬性宣告字型會產生不合法 XML;目前 D2 輸出只用 CSS 宣告(PNG 快照可解析),未改.
 - **p10 回邊判定之範圍**(規則帳本規則 4〈已知限制〉):巢狀容器內部之環由 ELK 預設策略斷,不依數據序(elkjs 0.11.1 於巢狀容器設 `MODEL_ORDER` 會拋錯);容器之序取群組節點之位置,群組節點宣告在流程位置之外者回邊會落在非預期之邊.
-- **p6 `flat-tb` 之偶發逾時(2026-11-25,根因未證實)**:第一次冷快取全套中 p6 之第一案(`[合成] flat-tb`)逾 180 秒(其餘 396 案通過);同案單檔重跑 10 次全過,其後 18 次全套(含冷快取 4 次)0 失敗(2026-11-25 改用共用函式後再 6 次全套含冷快取 1 次亦 0 失敗).該案頁面僅載入 `g6` 一檔並於 `page.evaluate(renderFig)`／`snap` 等待 G6,這兩處與 `document.fonts.ready` 皆無逾時(`src/p6/gen.mjs:187-192`),頁面端懸置時會拖到 mocha 之 180 秒.未發現路由或快取路徑會致懸置之機制,也無法排除為既有之 G6／瀏覽器偶發;失敗率 1/25 次全套.再現時請保留當次 log 並比對是否為首輪啟動之尖峰負載.
+- **p6 `flat-tb` 之偶發逾時(2026-11-25,根因未證實)**:第一次冷快取全套中 p6 之第一案(`[合成] flat-tb`)逾 180 秒(其餘 396 案通過);同案單檔重跑 10 次全過,其後 18 次全套(含冷快取 4 次)0 失敗(2026-11-25 改用共用函式後再 6 次全套含冷快取 1 次亦 0 失敗).該案頁面僅載入 `g6` 一檔並於 `page.evaluate(renderFig)`／`snap` 等待 G6,這兩處與 `document.fonts.ready` 皆無逾時(`src/p6/gen.mjs:183-190`;規則 10 之上限只涵蓋 CDN 請求),頁面端懸置時會拖到 mocha 之 180 秒.未發現路由或快取路徑會致懸置之機制,也無法排除為既有之 G6／瀏覽器偶發;失敗率 1/25 次全套.再現時請保留當次 log 並比對是否為首輪啟動之尖峰負載.
 - 取得鎖之「判定殘留與改名之間」仍有極小空窗(共用庫 README §2.13〈限制〉⑧),至多重複下載,不損檔.
 - `test/snapshot.mjs`(含 p5)於 `before` 一律 `cdn.ensure()`;p5(D2/WASM)不用 CDN,離線且快取缺檔時 p5 也會因此失敗(輕微).
 

@@ -64,16 +64,16 @@ rg -n --glob "**/package.json" --glob "!**/node_modules/**" "\"playwright(-core)
 
 | 站點(`launchBrowser()` 呼叫) | 可達之 (模式,輸出) | 判定 |
 |---|---|---|
-| `src/p1/gen.mjs:178` | p1 png、svg | 已套 |
-| `src/p2/gen.mjs:185` | p2 png、svg | 已套 |
-| `src/p3/gen.mjs:204` | p3 png、svg | 已套 |
-| `src/p4/gen.mjs:77` | p4 png、svg | 已套 |
-| `src/p6/gen.mjs:179` | p6 png | 已套 |
-| `src/p6/gen.mjs:275` | p6 svg | 已套 |
+| `src/p1/gen.mjs:179` | p1 png、svg | 已套 |
+| `src/p2/gen.mjs:186` | p2 png、svg | 已套 |
+| `src/p3/gen.mjs:211` | p3 png、svg | 已套 |
+| `src/p4/gen.mjs:78` | p4 png、svg | 已套 |
+| `src/p6/gen.mjs:180` | p6 png | 已套 |
+| `src/p6/gen.mjs:272` | p6 svg | 已套 |
 | `src/p7/gen.mjs:374` | p7 png、svg | 已套 |
 | `src/p8/gen.mjs:409` | p8 png、svg | 已套 |
-| `src/p9/gen.mjs:53` | p9 png(不支援 svg) | 已套 |
-| `src/p10/gen.mjs:435` | p10 png、svg | 已套 |
+| `src/p9/gen.mjs:54` | p9 png(不支援 svg) | 已套 |
+| `src/p10/gen.mjs:436` | p10 png、svg | 已套 |
 | p5(D2/WASM,無瀏覽器) | — | 不適用 |
 
 測試側之直接啟動(非 production 站點,亦經 w-playwright):`test/lib.mjs`(p10 舞台頁)、`test/wflowchart.test.mjs`(SVG XML 解析案).
@@ -116,9 +116,9 @@ rg -n --glob "**/package.json" --glob "!**/node_modules/**" "\"playwright(-core)
 
 ```
 git grep -n -E "cdnScript\(|cdnUrl\(|cdnStyle\(|cdnFetchText\(" -- "src/*/gen.mjs"   # 外部載入站點;預期 25 處(不含 import 列),鍵皆須在清單內
-git grep -n "fetch(" -- src                                  # Node 端 fetch;預期僅 src/common/cdn.mjs:67
+git grep -n "fetch(" -- src                                  # Node 端 fetch;預期僅 src/common/cdn.mjs:76
 git grep -n -E "https?://" -- src                            # 外部網址;預期除 w3.org 命名空間外僅 src/common/cdn.mjs:6 之 BASE
-git grep -n --untracked "installCdn()" -- test               # 預期 snapshot.mjs、lib.mjs、wflowchart.test.mjs、api-wpwWiring.test.mjs、unit-inputGuard.test.mjs、tools/adversarial.mjs 各 1 處呼叫(unit-cdnWiring.test.mjs 另有多處字串與自測;tools/cdn.mjs 為定義)
+git grep -n --untracked "installCdn()" -- test               # 預期 snapshot.mjs、lib.mjs、wflowchart.test.mjs、api-wpwWiring.test.mjs、unit-inputGuard.test.mjs、unit-engineData.test.mjs、api-drawn.test.mjs、tools/adversarial.mjs、tools/genEngineCalls.mjs 各 1 處呼叫,unit-renderFail.test.mjs 3 處(含暫時還原後重裝)(unit-cdnWiring.test.mjs 另有多處字串與自測;tools/cdn.mjs 為定義)
 git grep -n --untracked -E "launchChromium(Persistent)?\(|setBrowserTypeForTest\(" -- test src
 git grep -n --untracked -E "onBrowserCreated\(|routeBrowser\(" -- test src               # 預期除 unit-cdnWiring.test.mjs(守門與字串)外,程式碼僅 tools/cdn.mjs 之 installCdn 一處 wpw.onBrowserCreated(其餘為註解)
 node node_modules/w-package-tools-e2e/tools/genCdnManifest.mjs --roots test/tools/cdn.roots.mjs --out test/tools/cdn.manifest.json --check   # 連網;清單與線上內容一致
@@ -126,16 +126,16 @@ node node_modules/w-package-tools-e2e/tools/genCdnManifest.mjs --roots test/tool
 
 | 站點(外部載入) | 鍵 | 經由 | 判定 |
 |---|---|---|---|
-| `src/p1/gen.mjs:129` | mermaid10 | 頁面 `<script src>` | 已套(snapshot.mjs、wflowchart.test、wiring) |
-| `src/p2/gen.mjs:131-132` | mermaid11-esm、layout-elk-esm(含 chunk 閉包) | 頁面 `import()` | 已套 |
-| `src/p3/gen.mjs:124-125` | graphre、nomnoml | 頁面 | 已套 |
-| `src/p4/gen.mjs:42-45` | cytoscape、dagre、cytoscape-dagre、cytoscape-svg | 頁面 | 已套 |
-| `src/p6/gen.mjs:138,205-207` | g6、g-lite、g-svg | 頁面(png／svg 兩站點) | 已套 |
-| `src/p7/gen.mjs:32-33` | joint、dagre | 頁面 | 已套 |
-| `src/p8/gen.mjs:28-30` | logicflow-css、logicflow、dagre | 頁面 | 已套 |
-| `src/p8/gen.mjs:457` | logicflow-css | **Node 端 `fetch`** | 已套(R-FC-CDN-03) |
-| `src/p9/gen.mjs:22-26` | xyflow-css、react、react-dom、xyflow、dagrejs-dagre | 頁面 | 已套 |
-| `src/p10/gen.mjs:31` | elkjs | 頁面(`test/lib.mjs` 之舞台頁亦同) | 已套(p10.test.mjs、lib.mjs) |
+| `src/p1/gen.mjs:130` | mermaid10 | 頁面 `<script src>` | 已套(snapshot.mjs、wflowchart.test、wiring) |
+| `src/p2/gen.mjs:132-133` | mermaid11-esm、layout-elk-esm(含 chunk 閉包) | 頁面 `import()` | 已套 |
+| `src/p3/gen.mjs:129-130` | graphre、nomnoml | 頁面 | 已套 |
+| `src/p4/gen.mjs:43-46` | cytoscape、dagre、cytoscape-dagre、cytoscape-svg | 頁面 | 已套 |
+| `src/p6/gen.mjs:139,202-204` | g6、g-lite、g-svg | 頁面(png／svg 兩站點) | 已套 |
+| `src/p7/gen.mjs:33-34` | joint、dagre | 頁面 | 已套 |
+| `src/p8/gen.mjs:29-31` | logicflow-css、logicflow、dagre | 頁面 | 已套 |
+| `src/p8/gen.mjs:447` | logicflow-css | **Node 端 `fetch`** | 已套(R-FC-CDN-03) |
+| `src/p9/gen.mjs:23-27` | xyflow-css、react、react-dom、xyflow、dagrejs-dagre | 頁面 | 已套 |
+| `src/p10/gen.mjs:32` | elkjs | 頁面(`test/lib.mjs` 之舞台頁亦同) | 已套(p10.test.mjs、lib.mjs) |
 | p5(D2/WASM) | — | 無瀏覽器、無 CDN | 不適用 |
 
 **修前紅／修後綠**(2026-11-24 原型輪;2026-11-25 改用共用函式後同結論):斷網情境＝以預載腳本使全域 `fetch` 拒絕 http(s)、並對 `wpw.launchChromium` 回傳之 browser 之 context 掛 `route('**/*')` 一律中止外部請求.①修前(HEAD 之測試未動):`npm test` 62 passing、**311 failing**(15 分 44 秒;`ELK is not defined`、`dagre is not defined`、`Failed to fetch dynamically imported module`…);②修後:斷網強化版(`W_CDN_OFFLINE=1`〔原型輪為 `W_FC_CDN_OFFLINE`〕、全域 `fetch` 對非回送位址拒絕、Chromium 加 `--host-resolver-rules=MAP * ~NOTFOUND` 使任何主機名稱皆無法解析)全套全綠、預載腳本攔截紀錄 0 筆;③清空快取後 `npm test`(平行)全綠,`downloads.jsonl` 125 列、125 種內容各 1 列、1 個行程(發布包解開之目錄配置之冷快取全套亦同);④暖快取全套連跑皆綠.改用共用函式後最終數字見 `sgud/state/state_rounds_202612.md`.預載腳本為一次性暫存檔(未入庫);要重做斷網驗收時,以 `NODE_OPTIONS=--import=<預載腳本>` 掛於 mocha 主行程與各 worker.
@@ -268,10 +268,47 @@ git grep -n -E "innerHTML|textContent" -- "src/*.mjs" "src/*.html"      # 寫入
 | 改動範圍 | 測試檔 |
 |---|---|
 | `src/common/normalize.mjs`、`derive.mjs`、`palette.mjs`、`src/WFlowchart.mjs` | `unit-inputGuard`、`wflowchart`、`p1`～`p10`、`api-adv-p1`～`p10` |
-| `src/pN/` 內檔 | `pN`、`api-adv-pN`、`unit-inlineScript`(p10 另加 `unit-p10CycleOrder`) |
+| `src/pN/` 內檔 | `pN`、`api-adv-pN`、`unit-inlineScript`、`unit-renderFail`(p10 另加 `unit-p10CycleOrder`) |
 | `src/common/mermaidText.mjs` | p1、p2 之列 |
 | `src/common/qid.mjs` | p1、p2、p5 之列 |
 | `src/common/safeIds.mjs` | p4、p6～p9 之列 |
 | `src/common/toScript.mjs` | `unit-inlineScript`、p1～p4、p6～p8、p10 之列 |
 | `src/common/launchBrowser.mjs` | `api-wpwWiring`、`unit-wpwOnly`、全部產線 |
-| `src/common/cdn.mjs`、`test/tools/cdn*` | `unit-cdnWiring`、全部產線 |
+| `src/common/drawPage.mjs` | `unit-renderFail`、`api-wpwWiring`、全部產線(p5 除外) |
+| `src/common/cdn.mjs`、`test/tools/cdn*` | `unit-cdnWiring`、`unit-renderFail`、全部產線 |
+
+## 規則 10:產圖失敗之訊息帶出原因與網址(2026-12-24)
+
+**規則**:瀏覽器產線一律經 `src/common/drawPage.mjs` 之 `drawPage(browser, { label, html, fn, ready, timeout, pageOpt }, draw)` 開頁、載入、等候就緒與繪圖,不自行 `newPage`、`setContent` 或收集頁面錯誤;`draw(page)` 失敗時只拋出原因(`throw new Error(res.err)`),前綴與附註由 `drawPage` 加上.載入失敗之寫法由 `src/common/cdn.mjs` 之 `cdnFailText` 統一.
+
+| 條 | 規則 | 測試(`unit-renderFail.test.mjs`) |
+|---|---|---|
+| R-FC-FAIL-01 | CDN 連線失敗、HTTP 錯誤狀態、回網頁而非腳本或逾時,訊息為 `<產線> render failed: <原因> \| CDN load failed: <網址> (<timed out／net 錯誤碼／HTTP 狀態／content type text/html>)`,被轉址者列轉址前之網址,不得只有 `… is not a function` | 九條產線 17 個產圖路徑各「連線失敗」「懸置」兩案 |
+| R-FC-FAIL-02 | 頁內繪圖或擷取失敗時,訊息為引擎之原因;頁面之 `pageerror` 與 `console.error` 併於其後 | 同上 17 個路徑,另 p6 之擷取 2 案 |
+| R-FC-FAIL-03 | 各筆只取第一行(其後為堆疊或輸入片段)並限長度,載入失敗與頁面錯誤各先去重再取前 3 筆,造成逾時者先列;不附原錯誤;只列本表 CDN 之網址;開頁失敗(`newPage`)同一寫法 | `drawPage` 各案 |
+| R-FC-FAIL-04 | 成功時不輸出、結果不變:頁面錯誤或非必要資源載入失敗而仍畫得出者照常成功;結束時(成功與失敗)清除尚未完成之請求之計時器 | 同上;交給引擎之資料另由 `unit-engineData.test.mjs` 核對 |
+| R-FC-FAIL-05 | Node 端 `cdnFetchText` 以 30 秒為限(含收完內容),失敗不留快取 | 本機伺服器 4 案 |
+
+等候上限:載入頁面為 Playwright 預設之 30 秒;就緒與單一 CDN 請求同一數值(下表).單一請求之上限涵蓋繪圖中才由 `import()` 載入之模組(p2),該段沒有其他上限.
+
+| 站點 | 繪圖函式 `fn` | 就緒條件 `ready` | 上限(毫秒) | 判定 |
+|---|---|---|---|---|
+| `src/p1/gen.mjs` | `renderFig` | 無(`load` 後即可用) | 30000 | 已套 |
+| `src/p2/gen.mjs` | `renderFig` | `__ready` 或 `__setupErr` | 90000 | 已套 |
+| `src/p3/gen.mjs` | `renderAndDetect` | `__ready` | 60000 | 已套 |
+| `src/p4/gen.mjs` | `renderFig` | `__ready` | 60000 | 已套 |
+| `src/p6/gen.mjs`(png) | `renderFig` | `__ready` | 60000 | 已套 |
+| `src/p6/gen.mjs`(svg) | `renderFigSvg` | `__readySvg` | 60000 | 已套 |
+| `src/p7/gen.mjs` | `renderFig` | `__ready` | 60000 | 已套 |
+| `src/p8/gen.mjs` | `renderFig` | `__ready` | 30000 | 已套 |
+| `src/p9/gen.mjs` | `renderFig` | 標題為 `READY` 或 `FAIL` | 60000 | 已套 |
+| `src/p10/gen.mjs` | `renderFig` | `__ready` | 60000 | 已套 |
+
+p5 不用瀏覽器,不適用:失敗時為引擎之原錯誤(README 已載明).
+
+**盤點指令**(站點全集):
+
+```
+git grep -n --untracked "await drawPage(" -- src                                  # 預期 10 處,與上表一致
+git grep -n --untracked -E "\.newPage\(|\.setContent\(|page\.on\(" -- "src/*.mjs"    # 預期僅 src/common/drawPage.mjs
+```

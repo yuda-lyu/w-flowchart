@@ -149,7 +149,28 @@ An option with any other value does not reject the call: the default is used.
 Known limit of a single engine:
 - `p1` (mermaid 10) cannot draw an edge from a group to itself; the call rejects.
 
+## Render failures
+
+When a drawing cannot be produced, the call rejects with an `Error`. In every mode except `p5` its message is a single line:
+
+`<mode> render failed: <reason> | CDN load failed: <url> (<cause>) | <page error>`
+
+- `<reason>` is the first line of the error that ended the rendering. It comes from the drawing engine, the page or Playwright, so its wording is not fixed.
+- `CDN load failed` appears for each drawing library that did not arrive (at most three; the ones that timed out come first). `<cause>` is `timed out`, the network error code, the HTTP status, or `content type text/html` when a web page, such as the login page of a proxy, came back instead of the library.
+- `<page error>` is an uncaught error or a `console.error` of the page (at most three). It is left out when there is none.
+- Every part is one line of limited length, without stack traces.
+- `p5` draws without a browser and loads nothing from the CDN; its call rejects with the original error of the engine.
+
+Rendering waits for the drawing libraries for at most 30 seconds (the page load of every mode, and the readiness of `p8`), 90 seconds (`p2`) or 60 seconds (the other modes). A failed request that does not stop the drawing, such as an optional style sheet, is not reported. Errors of launching the browser keep the `code` described above.
+
 ## Breaking changes
+
+### After 1.0.109
+
+| Before | Now | What to do |
+| --- | --- | --- |
+| A failed rendering rejected with a different message in each mode; when a drawing library could not be loaded or `p1` failed to draw, the message gave no reason or was only `… is not a function` | In every mode except `p5` the message is `<mode> render failed: <reason>`, followed by the CDN url that failed or timed out (see above) | Update code that compares messages |
+| `p2` waited without limit when a part of the engine loaded during the drawing never arrived; `p8` with `output: 'svg'` did so for its style sheet | The call rejects after 90 seconds (`p2`) or 30 seconds (`p8`) | — |
 
 ### After 1.0.108
 

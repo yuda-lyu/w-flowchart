@@ -8,6 +8,7 @@ import { cdnUrl } from '../common/cdn.mjs'
 import { createQid } from '../common/qid.mjs'
 import { mermaidText } from '../common/mermaidText.mjs'
 import { toScript } from '../common/toScript.mjs'
+import { drawPage } from '../common/drawPage.mjs'
 
 // mermaid@11 與 layout-elk 為 chunk 式 ESM, 由 jsDelivr CDN 以 import() 動態載入(免安裝; 版本鎖定見 common/cdn.mjs)
 //   (相對 chunk import 由 jsDelivr 循同 origin 自動解析)
@@ -178,54 +179,40 @@ try {
 } catch(e){ window.__setupErr = (e&&(e.message||e.stack))||String(e) }
 </script></body></html>`
 
-// 渲染單張至就緒頁面(renderFig 完成); caller 負責 close browser
+// 渲染單張後以 grab(page) 取結果(renderFig 完成); 自帶瀏覽器生命週期
 // data: 正規化繪圖數據 { dir, nodes, edges }(入口 normalize.mjs 之輸出)
-async function renderFigPage(data) {
+async function renderFigPage(data, grab) {
     const code = FM + translate(data)
     const browser = await launchBrowser()
     try {
-        const page = await browser.newPage({ deviceScaleFactor: 2 })
-        await page.setContent(setup, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__ready || window.__setupErr, null, { timeout: 90000 }).catch(() => {})
-        const setupErr = await page.evaluate(() => window.__setupErr)
-        if (setupErr) throw new Error(setupErr)
-        const r = await page.evaluate(([c, idx]) => window.renderFig(c, idx), [code, 0])
-        if (!r.ok) throw new Error(r.err)
-        await page.waitForTimeout(250)
-        return { browser, page }
+        return await drawPage(browser, { label: 'p2', html: setup, fn: 'renderFig', ready: () => window.__ready || window.__setupErr, timeout: 90000, pageOpt: { deviceScaleFactor: 2 } }, async (page) => {
+            const r = await page.evaluate(([c, idx]) => window.renderFig(c, idx), [code, 0])
+            if (!r.ok) throw new Error(r.err)
+            await page.waitForTimeout(250)
+            return await grab(page)
+        })
     }
-    catch (err) {
+    finally {
         await browser.close()
-        throw err
     }
 }
 
 // 單張渲染 → PNG Buffer
 export async function genPng(data, opt = {}) {
-    const { browser, page } = await renderFigPage(data)
-    try {
-        return await page.locator('#box svg').screenshot()
-    } finally {
-        await browser.close()
-    }
+    return await renderFigPage(data, (page) => page.locator('#box svg').screenshot())
 }
 
 // 單張渲染 → SVG 字串(#box 內後處理完成之 SVG; &nbsp; 正規化為 &#160;、<br> 為 <br/> 使其為合法 standalone SVG)
 //   頁面 <head><style> 之視覺修正 CSS(邊標籤透明底/光暈/字型覆蓋)序列化後會遺失 → 內嵌進 SVG 根使其 standalone
 export async function genSvg(data, opt = {}) {
-    const { browser, page } = await renderFigPage(data)
-    try {
-        return (await page.evaluate(() => {
-            const el = document.querySelector('#box svg')
-            const css = Array.from(document.querySelectorAll('head style')).map(s => s.textContent).join('\n')
-            const st = document.createElementNS('http://www.w3.org/2000/svg', 'style')
-            st.textContent = css
-            el.insertBefore(st, el.firstChild)
-            const out = document.getElementById('box').innerHTML
-            st.remove()
-            return out
-        })).replace(/&nbsp;/g, '&#160;').replace(/<br>/g, '<br/>').trim()
-    } finally {
-        await browser.close()
-    }
+    return await renderFigPage(data, async (page) => (await page.evaluate(() => {
+        const el = document.querySelector('#box svg')
+        const css = Array.from(document.querySelectorAll('head style')).map(s => s.textContent).join('\n')
+        const st = document.createElementNS('http://www.w3.org/2000/svg', 'style')
+        st.textContent = css
+        el.insertBefore(st, el.firstChild)
+        const out = document.getElementById('box').innerHTML
+        st.remove()
+        return out
+    })).replace(/&nbsp;/g, '&#160;').replace(/<br>/g, '<br/>').trim())
 }

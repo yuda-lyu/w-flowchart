@@ -2,6 +2,14 @@
 
 本檔為執行工作時特有之累積經驗,留給後續之嘗試、執行與判斷,由agent自行編列、擴充與維護.過長時抽出舊者為`experience_<年月日>.md`,並於本檔註明何時抽出.
 
+## 2026-12-24 產圖失敗之訊息帶出原因與 CDN 網址
+
+- **頁內模組之頂層 `await import()` 不擋 `load`**(無頭瀏覽器實測,全部請求於頁內攔截):`setContent(html, { waitUntil: 'load' })` 先返回,模組請求其後才送出.故 p2 之載入懸置表現為「就緒條件逾時」,其餘產線之 `<script src>` 懸置則表現為 `setContent` 逾時.
+- **載入失敗之事件次序**:連線失敗為 `request` → `requestfailed` → `console.error`(Failed to load resource,不含網址)→ `pageerror`(某庫 is not defined);HTTP 404 另先有 `response`,其 `requestfailed` 之原因為 `net::ERR_ABORTED`,故狀態碼須於 `response` 事件記下.網址只能自請求事件取得.
+- **ESM 版 mermaid 於 `render()` 中才匯入流程圖與排版之 chunk**:等候就緒之上限涵蓋不到,而 `page.evaluate` 沒有逾時;以每個 CDN 請求各自計時補上.
+- **不起瀏覽器驗全部產線之失敗訊息**:假頁面以 `vm` 實跑頁內腳本而不提供繪圖庫,依上述次序送出事件,1 秒內跑完 17 個產圖路徑.假頁面缺瀏覽器 API 時會先拋別的錯而看似通過,須逐條印出訊息核對原因是否為繪圖庫未載入.
+- **對 `src` 做變異而不動工作目錄**:以 `module.registerHooks` 之 `load` 把 `src/` 之模組改讀複本之內容(網址不變),相對匯入與 `node_modules` 之解析都不受影響,不需複製或連結 `node_modules`.
+
 ## 2026-12-22 輸入入口檢查、Map 查表、各引擎標籤跳脫(fc1033)
 
 - **「以字串為鍵」要連引擎那一側一起看**:自己改用 `Map` 不夠,cytoscape、joint、logicflow 等引擎內部仍以物件存 id,`constructor`／`toString`／`__proto__` 照樣撞原型鏈.作法:只對「`Object.prototype` 之成員與 `length`」另給引擎用別名(`src/common/safeIds.mjs`),其餘 id 原樣交給引擎,既有輸出才逐字不變.

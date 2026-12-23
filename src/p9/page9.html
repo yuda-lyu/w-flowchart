@@ -425,7 +425,7 @@ try {
 
   document.title = 'READY'
 } catch (e) {
-  window.__err = String(e && (e.stack || e.message) || e).slice(0, 400)
+  window.__setupErr = String(e && (e.stack || e.message) || e).slice(0, 400)
   document.title = 'FAIL'
 }
 </script></body></html>

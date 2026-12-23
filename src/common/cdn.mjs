@@ -58,15 +58,27 @@ export function cdnStyle(key) {
     return `<link rel="stylesheet" href="${cdnUrl(key)}">`
 }
 
+// 是否為本表之 CDN 網址
+export const isCdnUrl = (url) => url.startsWith(BASE)
+
+// CDN 載入失敗之訊息(頁面與 Node 端共用同一寫法): 只含網址與原因
+export const cdnFailText = (url, why) => `CDN load failed: ${url} (${why})`
+
 // key → 該 CDN 資源之文字內容(Node 端 fetch 取回並快取)。
 //   供需「內嵌內容」而非「外部連結」之場景: 如 p8 genSvg 須把 LogicFlow CSS 併入 standalone SVG 才能脫離頁面忠實呈現。
+const FETCH_TIMEOUT = 30000 // 連線至內容收完之上限(毫秒; 同 p8 頁面之等候上限)
 const _textCache = {}
 export async function cdnFetchText(key) {
-    if (_textCache[key] === undefined) {
-        const url = cdnUrl(key)
-        const res = await fetch(url)
-        if (!res.ok) throw new Error(`CDN 取檔失敗 ${res.status}: ${url}`)
-        _textCache[key] = await res.text()
+    if (_textCache[key] !== undefined) return _textCache[key]
+    const url = cdnUrl(key)
+    let why
+    try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT) })
+        if (res.ok) return (_textCache[key] = await res.text())
+        why = `HTTP ${res.status}`
     }
-    return _textCache[key]
+    catch (err) {
+        why = err.name === 'TimeoutError' ? `timed out after ${FETCH_TIMEOUT} ms` : err.cause?.code || err.message
+    }
+    throw new Error(cdnFailText(url, why))
 }

@@ -8,6 +8,7 @@ import { PALETTE, EDGE, FONT, colorOf } from '../common/palette.mjs'
 import { cdnScript, cdnStyle, cdnFetchText } from '../common/cdn.mjs'
 import { toScript } from '../common/toScript.mjs'
 import { safeIds } from '../common/safeIds.mjs'
+import { drawPage } from '../common/drawPage.mjs'
 
 // @logicflow/core(js+css)+ dagre 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 
@@ -403,37 +404,27 @@ window.renderFig = function(fig){ return new Promise(function(resolve){
 window.__ready = true
 </script></body></html>`
 
-// 內部 helper: 開 browser → 灌入 html → 等待 LF 就緒 → renderFig(data) 畫出圖面, 回傳 { browser, page }(呼叫端負責 close)。
-//   失敗時(含 renderFig 回報 !ok)於此處關閉 browser 後 rethrow, 呼叫端不需重複收拾。
-async function renderToReadyPage(data) {
+// 內部 helper: 開 browser → 灌入 html → 等待 LF 就緒 → renderFig(data) 畫出圖面 → 以 grab(page, res) 取結果; 自帶瀏覽器生命週期。
+async function renderToReadyPage(data, grab) {
     const browser = await launchBrowser()
     try {
-        const page = await browser.newPage({ deviceScaleFactor: 2 })
-        const errs = []
-        page.on('pageerror', e => errs.push(e.message))
-        page.on('console', m => { if (m.type() === 'error') errs.push('console:' + m.text()) })
-        await page.setContent(html, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__ready, null, { timeout: 30000 }).catch(() => {})
-        await page.evaluate(() => document.fonts && document.fonts.ready)
-        const fig = translate(data)
-        const res = await page.evaluate((fig) => window.renderFig(fig), fig)
-        if (!res.ok) throw new Error(res.err || 'renderFig failed')
-        await page.evaluate(() => document.fonts && document.fonts.ready)
-        return { browser, page, res }
-    } catch (e) {
+        return await drawPage(browser, { label: 'p8', html, fn: 'renderFig', ready: () => window.__ready, timeout: 30000, pageOpt: { deviceScaleFactor: 2 } }, async (page) => {
+            await page.evaluate(() => document.fonts && document.fonts.ready)
+            const fig = translate(data)
+            const res = await page.evaluate((fig) => window.renderFig(fig), fig)
+            if (!res.ok) throw new Error(res.err)
+            await page.evaluate(() => document.fonts && document.fonts.ready)
+            return await grab(page, res)
+        })
+    }
+    finally {
         await browser.close()
-        throw e
     }
 }
 
 // 對外: 單張正規化數據(同 FIGURES[n].data 結構) → PNG Buffer。重用上方 translate/HTML/渲染管線, 自行開關 browser, 不寫檔。
 export async function genPng(data, opt = {}) {
-    const { browser, page } = await renderToReadyPage(data)
-    try {
-        return await page.locator('#app').screenshot()
-    } finally {
-        await browser.close()
-    }
+    return await renderToReadyPage(data, (page) => page.locator('#app').screenshot())
 }
 
 // 對外: 單張正規化數據 → 忠實且 standalone 的 SVG 字串。
@@ -442,8 +433,7 @@ export async function genPng(data, opt = {}) {
 //   節點/邊樣式多為行內屬性(fill/stroke/font-family...皆已內聯), 但文字自動換行採 foreignObject 內嵌 HTML div,
 //   其置中(flex)/字重/寬度等版面由 LOGICFLOW_CSS 之 .lf-node-text-auto-wrap(-content) class 決定, 故仍需嵌入該 CSS 才能忠實呈現。
 export async function genSvg(data, opt = {}) {
-    const { browser, page, res } = await renderToReadyPage(data)
-    try {
+    return await renderToReadyPage(data, async (page, res) => {
         let svg = await page.evaluate(() => document.querySelector('svg.lf-canvas-overlay').outerHTML)
         const openTagMatch = svg.match(/^<svg[^>]*>/)
         if (!openTagMatch) throw new Error('genSvg: 找不到圖面 svg 根元素')
@@ -460,7 +450,5 @@ export async function genSvg(data, opt = {}) {
         svg = svg.replace('<g transform', inject + '<g transform')
         svg = svg.replace(/&nbsp;/g, '&#160;')
         return svg
-    } finally {
-        await browser.close()
-    }
+    })
 }

@@ -85,4 +85,5 @@ classDef 由 `PALETTE` 查表生成，所有產線（pN）共用同一套色票�
 - **同標籤平行邊重疊**：mermaid + ELK 對同一 from→to 存在多條邊（不同 label）時，邊路徑可能重疊，label 互相遮蔽。
 - **跨容器邊路由**：ELK 對穿越多層 subgraph 的邊，有時路由繞行路徑較長，視覺上不夠直觀。
 - **無碰撞偵測迴圈**：p2 不含自訂碰撞偵測或間距迭代，全部交給 ELK；若 ELK 版本升級改變排版策略，輸出版面可能有差異。
-- **setup 失敗處理**：mermaid/ELK 模組載入或初始化若拋錯，setup 頁內腳本以 `try/catch` 設 `window.__setupErr`，`genPng` 讀到後 `throw new Error(setupErr)` 中止該次渲染。
+- **setup 失敗處理**：mermaid/ELK 模組載入或初始化若拋錯，setup 頁內腳本以 `try/catch` 設 `window.__setupErr`，共用之 `drawPage()`（`src/common/drawPage.mjs`）讀到後中止該次渲染，訊息含原因與載入失敗之網址。
+- **模組載入之等候上限**：頁內模組以頂層 `await import()` 載入 mermaid/ELK，頁面之 `load` 事件不等它完成，故 `setContent()` 返回時繪圖庫尚未就緒，須另等 `window.__ready` 或 `window.__setupErr`（上限 90 秒）；mermaid 於繪圖中才匯入之 chunk 亦以同一上限為準，逾時即失敗並寫明網址。

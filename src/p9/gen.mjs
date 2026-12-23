@@ -10,6 +10,7 @@ import fs from 'fs'
 
 import { cdnScript, cdnStyle } from '../common/cdn.mjs'
 import { safeIds } from '../common/safeIds.mjs'
+import { drawPage } from '../common/drawPage.mjs'
 
 const __dir = dirname(fileURLToPath(import.meta.url))
 // React / ReactDOM / @xyflow/react(UMD, 含 css)/ @dagrejs/dagre 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
@@ -52,20 +53,14 @@ function translate(raw) {
 export async function genPng(data, opt = {}) {
     const browser = await launchBrowser()
     try {
-        const page = await browser.newPage({ deviceScaleFactor: 2 })
-        const errs = []
-        page.on('pageerror', e => errs.push(e.message))
-        page.on('console', m => { if (m.type() === 'error') errs.push('c:' + m.text().slice(0, 200)) })
-        await page.setContent(getHtml(), { waitUntil: 'load' })
-        await page.waitForFunction(() => document.title === 'READY' || document.title === 'FAIL', null, { timeout: 60000 }).catch(() => {})
-        const boot = await page.evaluate(() => ({ t: document.title, err: window.__err }))
-        if (boot.t !== 'READY') throw new Error('BOOT FAIL :: ' + boot.err + ' | ' + errs.slice(0, 6).join(' | '))
-        const spec = translate(data)
-        const res = await page.evaluate(s => window.renderFig(s), spec)
-        if (!res.ok) throw new Error('FAIL :: ' + res.err)
-        await page.evaluate(() => document.fonts && document.fonts.ready)
-        await page.waitForTimeout(250)
-        return await page.locator('#shot').screenshot()
+        return await drawPage(browser, { label: 'p9', html: getHtml(), fn: 'renderFig', ready: () => document.title === 'READY' || document.title === 'FAIL', timeout: 60000, pageOpt: { deviceScaleFactor: 2 } }, async (page) => {
+            const spec = translate(data)
+            const res = await page.evaluate(s => window.renderFig(s), spec)
+            if (!res.ok) throw new Error(res.err)
+            await page.evaluate(() => document.fonts && document.fonts.ready)
+            await page.waitForTimeout(250)
+            return await page.locator('#shot').screenshot()
+        })
     } finally {
         await browser.close()
     }

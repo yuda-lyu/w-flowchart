@@ -14,6 +14,7 @@ import launchBrowser from '../common/launchBrowser.mjs'
 import { colorOf, isGroupCls, EDGE, FONT } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
 import { safeIds } from '../common/safeIds.mjs'
+import { drawPage } from '../common/drawPage.mjs'
 
 // G6 v5 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 // genSvg 專用:@antv/g-svg renderer(取代預設 canvas renderer, 產出 SVG DOM)。
@@ -178,20 +179,16 @@ window.__ready=true
 export async function genPng(data, opt = {}) {
     const browser = await launchBrowser()
     try {
-        const page = await browser.newPage({ deviceScaleFactor: 2 })
-        const errs = []
-        page.on('pageerror', e => errs.push(e.message))
-        page.on('console', m => { if (m.type() === 'error') errs.push('c:' + m.text()) })
-        await page.setContent(html, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__ready, null, { timeout: 60000 }).catch(() => {})
-        await page.evaluate(() => document.fonts && document.fonts.ready)
-        const g = translate(data)
-        const r = await page.evaluate(([gg, rd, ns, rs, cv, ft, cz, ez]) => window.renderFig(gg, rd, ns, rs, cv, ft, cz, ez),
-            [g, data.dir, NODESEP, RANKSEP, CANVAS, FONT, COMBO_Z, EDGE_Z])
-        if (!r.ok) throw new Error('renderFig failed :: ' + String(r.err).split('\n')[0])
-        const res = await page.evaluate(() => window.snap())
-        if (!res.ok) throw new Error('snap failed :: ' + res.err)
-        return Buffer.from(res.png.split(',')[1], 'base64')
+        return await drawPage(browser, { label: 'p6', html, fn: 'renderFig', ready: () => window.__ready, timeout: 60000, pageOpt: { deviceScaleFactor: 2 } }, async (page) => {
+            await page.evaluate(() => document.fonts && document.fonts.ready)
+            const g = translate(data)
+            const r = await page.evaluate(([gg, rd, ns, rs, cv, ft, cz, ez]) => window.renderFig(gg, rd, ns, rs, cv, ft, cz, ez),
+                [g, data.dir, NODESEP, RANKSEP, CANVAS, FONT, COMBO_Z, EDGE_Z])
+            if (!r.ok) throw new Error(r.err)
+            const res = await page.evaluate(() => window.snap())
+            if (!res.ok) throw new Error(res.err)
+            return Buffer.from(res.png.split(',')[1], 'base64')
+        })
     } finally {
         await browser.close()
     }
@@ -274,20 +271,16 @@ const holdPipe = (o) => ({ ...o, label: o.label.replaceAll('|', PIPE) })
 export async function genSvg(data, opt = {}) {
     const browser = await launchBrowser()
     try {
-        const page = await browser.newPage()
-        const errs = []
-        page.on('pageerror', e => errs.push(e.message))
-        page.on('console', m => { if (m.type() === 'error') errs.push('c:' + m.text()) })
-        await page.setContent(htmlSvg, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__readySvg, null, { timeout: 60000 }).catch(() => {})
-        await page.evaluate(() => document.fonts && document.fonts.ready)
-        const g = translate({ ...data, nodes: data.nodes.map(holdPipe), edges: data.edges.map(holdPipe) })
-        const r = await page.evaluate(([gg, rd, ns, rs, cv, ft, cz, ez]) => window.renderFigSvg(gg, rd, ns, rs, cv, ft, cz, ez),
-            [g, data.dir, NODESEP, RANKSEP, CANVAS, FONT, COMBO_Z, EDGE_Z])
-        if (!r.ok) throw new Error('renderFigSvg failed :: ' + String(r.err).split('\n')[0])
-        const res = await page.evaluate(() => window.snapSvg())
-        if (!res.ok) throw new Error('snapSvg failed :: ' + res.err)
-        return res.svg.replaceAll(PIPE, '|')
+        return await drawPage(browser, { label: 'p6', html: htmlSvg, fn: 'renderFigSvg', ready: () => window.__readySvg, timeout: 60000 }, async (page) => {
+            await page.evaluate(() => document.fonts && document.fonts.ready)
+            const g = translate({ ...data, nodes: data.nodes.map(holdPipe), edges: data.edges.map(holdPipe) })
+            const r = await page.evaluate(([gg, rd, ns, rs, cv, ft, cz, ez]) => window.renderFigSvg(gg, rd, ns, rs, cv, ft, cz, ez),
+                [g, data.dir, NODESEP, RANKSEP, CANVAS, FONT, COMBO_Z, EDGE_Z])
+            if (!r.ok) throw new Error(r.err)
+            const res = await page.evaluate(() => window.snapSvg())
+            if (!res.ok) throw new Error(res.err)
+            return res.svg.replaceAll(PIPE, '|')
+        })
     } finally {
         await browser.close()
     }

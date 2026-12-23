@@ -40,7 +40,7 @@ const SVG_MODES = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p10']
  * @param {String} [opt.output='png'] 輸入輸出格式字串,可選 'png'(回傳 PNG Buffer)或 'svg'(回傳 standalone SVG 字串);未給或不在其內者取預設 'png',不拋錯(大小寫與空白須相符);svg 支援 p1~p8 與 p10,p9(React Flow 之 HTML DOM 渲染)不支援,p9 給 svg 時 reject 'invalid opt.output: mode p9 supports 'png' only'
  * @param {Boolean} [opt.debug=false] 輸入是否輸出警告布林值,須恰為 true 才生效;opt.mode、opt.output 給了而無效因而改用預設時輸出警告(固定詞彙,不含輸入值)
  * @param {Function} [opt.funLog=null] 輸入警告輸出函數,格式為 (msg, { fn, reason, key }) => {},未給或非函數則用 console.warn
- * @returns {Promise} 回傳 Promise,resolve 依 opt.output 回傳 PNG 圖之 Buffer 或 SVG 字串,reject 回傳錯誤訊息;渲染用瀏覽器經 w-playwright 啟動(headless shell,不自動安裝,首次使用請先 `await wpw.ensureChromium()`,見 README),啟動失敗時 reject 之 Error 帶 w-playwright 之 code(如受管瀏覽器缺檔為 'E_BROWSER_MISSING')
+ * @returns {Promise} 回傳 Promise,resolve 依 opt.output 回傳 PNG 圖之 Buffer 或 SVG 字串,reject 回傳錯誤訊息;產圖失敗時訊息為 '<產線> render failed: <原因>'(p5 不用瀏覽器,為引擎之原錯誤),繪圖庫載入失敗或逾時者附其 CDN 網址(見 README〈Render failures〉);渲染用瀏覽器經 w-playwright 啟動(headless shell,不自動安裝,首次使用請先 `await wpw.ensureChromium()`,見 README),啟動失敗時 reject 之 Error 帶 w-playwright 之 code(如受管瀏覽器缺檔為 'E_BROWSER_MISSING')
  * @example
  *
  * import fs from 'fs'

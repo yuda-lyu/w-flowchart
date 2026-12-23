@@ -7,6 +7,7 @@ import launchBrowser from '../common/launchBrowser.mjs'
 import { colorOf, isGroupCls, EDGE } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
 import { toScript } from '../common/toScript.mjs'
+import { drawPage } from '../common/drawPage.mjs'
 
 // elkjs 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 
@@ -430,44 +431,30 @@ window.renderFig = async function(spec){
 window.__ready = true
 </script></body></html>`
 
-// 渲染單張至就緒頁面(renderFig 完成 + 字型就緒); caller 負責 close browser
-async function renderFigPage(data) {
+// 渲染單張後以 grab(page) 取結果(renderFig 完成 + 字型就緒); 自帶瀏覽器生命週期
+async function renderFigPage(data, grab) {
     const browser = await launchBrowser()
     try {
-        const page = await browser.newPage({ deviceScaleFactor: 2 })
-        await page.setContent(PAGE_HTML, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__ready, null, { timeout: 60000 }).catch(() => {})
-        await page.evaluate(() => document.fonts && document.fonts.ready)
-        const res = await page.evaluate(s => window.renderFig(s), translate(data))
-        if (!res.ok) throw new Error('p10 render failed: ' + res.err)
-        await page.evaluate(() => document.fonts && document.fonts.ready)
-        await page.waitForTimeout(150)
-        return { browser, page }
-    }
-    catch (err) {
-        await browser.close()
-        throw err
-    }
-}
-
-// 單張渲染 → PNG Buffer(供 WFlowchart 統一入口呼叫; 自帶瀏覽器生命週期)
-export async function genPng(data, opt = {}) {
-    const { browser, page } = await renderFigPage(data)
-    try {
-        return await page.locator('#stage svg').screenshot()
+        return await drawPage(browser, { label: 'p10', html: PAGE_HTML, fn: 'renderFig', ready: () => window.__ready, timeout: 60000, pageOpt: { deviceScaleFactor: 2 } }, async (page) => {
+            await page.evaluate(() => document.fonts && document.fonts.ready)
+            const res = await page.evaluate(s => window.renderFig(s), translate(data))
+            if (!res.ok) throw new Error(res.err)
+            await page.evaluate(() => document.fonts && document.fonts.ready)
+            await page.waitForTimeout(150)
+            return await grab(page)
+        })
     }
     finally {
         await browser.close()
     }
+}
+
+// 單張渲染 → PNG Buffer(供 WFlowchart 統一入口呼叫)
+export async function genPng(data, opt = {}) {
+    return await renderFigPage(data, (page) => page.locator('#stage svg').screenshot())
 }
 
 // 單張渲染 → SVG 字串(本產線自組之 SVG; &nbsp; 正規化為 &#160; 使其為合法 standalone SVG)
 export async function genSvg(data, opt = {}) {
-    const { browser, page } = await renderFigPage(data)
-    try {
-        return (await page.evaluate(() => document.getElementById('stage').innerHTML)).replace(/&nbsp;/g, '&#160;').trim()
-    }
-    finally {
-        await browser.close()
-    }
+    return await renderFigPage(data, async (page) => (await page.evaluate(() => document.getElementById('stage').innerHTML)).replace(/&nbsp;/g, '&#160;').trim())
 }

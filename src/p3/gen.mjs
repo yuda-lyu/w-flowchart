@@ -17,6 +17,7 @@ import launchBrowser from '../common/launchBrowser.mjs'
 import { PALETTE, EDGE } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
 import { toScript } from '../common/toScript.mjs'
+import { drawPage } from '../common/drawPage.mjs'
 
 // nomnoml(與其相依 graphre)由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 //   nomnoml UMD 依賴全域 graphre, 故 graphre 先載
@@ -195,56 +196,44 @@ async function autofix(page, src) {
     let best = null
     for (const s of sweep) {
         const r = await page.evaluate((x) => window.renderAndDetect(x), '#spacing: ' + s + '\n' + src)
-        if (!r.ok) return { ok: false, err: String(r.err).split('\n')[0] }
+        if (!r.ok) throw new Error(r.err)
         if (best === null || r.collisions < best.collisions) best = { spacing: s, collisions: r.collisions, details: r.details }
         if (r.collisions === 0) { best = { spacing: s, collisions: 0, details: [] }; break }
     }
-    return { ok: true, ...best }
+    return best
 }
 
 // 單張渲染: 供其他模組 import 呼叫。輸入單份正規化繪圖數據(入口 normalize.mjs 之輸出),
 //   內部自建 browser/page(避免與批次流程共用 state), 沿用批次流程
 //   同一套 deviceScaleFactor、等待邏輯、碰撞偵測自動調 spacing, 回傳 PNG 之 Node Buffer(不落地檔案)。
-async function renderFigPage(data) {
+//   結果以 grab(page) 取得; 自帶瀏覽器生命週期
+async function renderFigPage(data, grab) {
     const browser = await launchBrowser()
     try {
-        const page = await browser.newPage({ deviceScaleFactor: 2 })
-        await page.setContent(setup, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__ready, null, { timeout: 60000 }).catch(() => {})
-        const { src, literals } = translate(data)
-        await page.evaluate((x) => {
-            window.__literals = x
-        }, literals)
-        const fx = await autofix(page, src)
-        if (!fx.ok) throw new Error(fx.err)
-        // 以最佳間距重繪
-        await page.evaluate((x) => window.renderAndDetect(x), '#spacing: ' + fx.spacing + '\n' + src)
-        await page.evaluate(() => document.fonts && document.fonts.ready)
-        await page.waitForTimeout(180)
-        return { browser, page }
+        return await drawPage(browser, { label: 'p3', html: setup, fn: 'renderAndDetect', ready: () => window.__ready, timeout: 60000, pageOpt: { deviceScaleFactor: 2 } }, async (page) => {
+            const { src, literals } = translate(data)
+            await page.evaluate((x) => {
+                window.__literals = x
+            }, literals)
+            const { spacing } = await autofix(page, src)
+            // 以最佳間距重繪
+            await page.evaluate((x) => window.renderAndDetect(x), '#spacing: ' + spacing + '\n' + src)
+            await page.evaluate(() => document.fonts && document.fonts.ready)
+            await page.waitForTimeout(180)
+            return await grab(page)
+        })
     }
-    catch (err) {
+    finally {
         await browser.close()
-        throw err
     }
 }
 
 // 單張渲染 → PNG Buffer
 export async function genPng(data, opt = {}) {
-    const { browser, page } = await renderFigPage(data)
-    try {
-        return await page.locator('#box svg').screenshot()
-    } finally {
-        await browser.close()
-    }
+    return await renderFigPage(data, (page) => page.locator('#box svg').screenshot())
 }
 
 // 單張渲染 → SVG 字串(#box 內後處理完成之 SVG; &nbsp; 正規化為 &#160; 使其為合法 standalone SVG)
 export async function genSvg(data, opt = {}) {
-    const { browser, page } = await renderFigPage(data)
-    try {
-        return (await page.evaluate(() => document.getElementById('box').innerHTML)).replace(/&nbsp;/g, '&#160;').trim()
-    } finally {
-        await browser.close()
-    }
+    return await renderFigPage(data, async (page) => (await page.evaluate(() => document.getElementById('box').innerHTML)).replace(/&nbsp;/g, '&#160;').trim())
 }

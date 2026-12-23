@@ -4,6 +4,7 @@
 import launchBrowser from '../common/launchBrowser.mjs'
 import { cdnScript } from '../common/cdn.mjs'
 import { safeIds } from '../common/safeIds.mjs'
+import { drawPage } from '../common/drawPage.mjs'
 
 // cytoscape + dagre + cytoscape-dagre + cytoscape-svg 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 
@@ -76,13 +77,12 @@ window.__ready = true
 async function renderPage(data, mode) {
     const browser = await launchBrowser()
     try {
-        const page = await browser.newPage({ deviceScaleFactor: 1 })
-        await page.setContent(html, { waitUntil: 'load' })
-        await page.waitForFunction(() => window.__ready, null, { timeout: 60000 }).catch(() => {})
-        await page.evaluate(() => document.fonts && document.fonts.ready)
-        const res = await page.evaluate(([els, st, rd, md]) => window.renderFig(els, st, rd, md), [toEls(data), style, data.dir, mode])
-        if (!res.ok) throw new Error(res.err)
-        return await page.evaluate((m) => (m === 'svg' ? window.__svg : window.__png), mode)
+        return await drawPage(browser, { label: 'p4', html, fn: 'renderFig', ready: () => window.__ready, timeout: 60000, pageOpt: { deviceScaleFactor: 1 } }, async (page) => {
+            await page.evaluate(() => document.fonts && document.fonts.ready)
+            const res = await page.evaluate(([els, st, rd, md]) => window.renderFig(els, st, rd, md), [toEls(data), style, data.dir, mode])
+            if (!res.ok) throw new Error(res.err)
+            return await page.evaluate((m) => (m === 'svg' ? window.__svg : window.__png), mode)
+        })
     } finally {
         await browser.close()
     }

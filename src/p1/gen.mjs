@@ -6,6 +6,7 @@ import { isGroupCls, colorOf } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
 import { createQid } from '../common/qid.mjs'
 import { mermaidText } from '../common/mermaidText.mjs'
+import { drawPage } from '../common/drawPage.mjs'
 
 // mermaid@10 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 
@@ -167,64 +168,47 @@ window.renderFig = async (code) => {
         document.title = 'DONE'
     }
     catch (e) {
+        window.__renderErr = String((e && e.message) || e)
         document.title = 'FAIL'
-        console.log('mmErr', e.message)
     }
 }
 </script></body></html>`
 
-// 渲染單張至就緒頁面(mermaid DONE + 字型就緒), deviceScaleFactor:4(向量圖放大提高清晰度); caller 負責 close browser
-async function renderFigPage(code) {
+// 渲染單張後以 grab(page) 取結果(mermaid DONE + 字型就緒), deviceScaleFactor:4(向量圖放大提高清晰度); 自帶瀏覽器生命週期
+async function renderFigPage(code, grab) {
     const browser = await launchBrowser()
     try {
-        const page = await browser.newPage({ deviceScaleFactor: 4 })
-        await page.setContent(HTML, { waitUntil: 'load' })
-        await page.evaluate((c) => {
-            window.renderFig(c)
-        }, code) //不等回傳: 完成與否以下行之 title 判定(沿用逾時)
-        await page.waitForFunction(() => document.title === 'DONE' || document.title === 'FAIL', null, { timeout: 30000 })
-        const title = await page.title()
-        if (title !== 'DONE') {
-            const msg = await page.evaluate(() => { const el = document.getElementById('box'); return el ? el.innerText : '' })
-            throw new Error(`mermaid render failed: ${msg}`)
-        }
-        await page.evaluate(() => document.fonts.ready)
-        return { browser, page }
-    }
-    catch (err) {
-        await browser.close()
-        throw err
-    }
-}
-
-// 單張渲染 → PNG Buffer(供 WFlowchart 統一入口呼叫; 自帶瀏覽器生命週期)
-async function genPng(data, opt = {}) {
-    const { browser, page } = await renderFigPage(translate(data))
-    try {
-        return await page.locator('#box svg').screenshot()
+        return await drawPage(browser, { label: 'p1', html: HTML, fn: 'renderFig', timeout: 30000, pageOpt: { deviceScaleFactor: 4 } }, async (page) => {
+            await page.evaluate((c) => {
+                window.renderFig(c)
+            }, code) //不等回傳: 完成與否以下行之 title 判定(沿用逾時)
+            await page.waitForFunction(() => document.title === 'DONE' || document.title === 'FAIL', null, { timeout: 30000 })
+            if ((await page.title()) !== 'DONE') throw new Error(await page.evaluate(() => window.__renderErr))
+            await page.evaluate(() => document.fonts.ready)
+            return await grab(page)
+        })
     }
     finally {
         await browser.close()
     }
+}
+
+// 單張渲染 → PNG Buffer(供 WFlowchart 統一入口呼叫)
+async function genPng(data, opt = {}) {
+    return await renderFigPage(translate(data), (page) => page.locator('#box svg').screenshot())
 }
 
 // 單張渲染 → SVG 字串(#box 內後處理完成之 SVG; &nbsp; 正規化為 &#160;、<br> 為 <br/> 使其為合法 standalone SVG)
 //   mermaid 之 svg 為響應式(width:100% + max-width), 脫離頁面尺寸會漂移 → 序列化前依 viewBox 寫死 width/height
 async function genSvg(data, opt = {}) {
-    const { browser, page } = await renderFigPage(translate(data))
-    try {
-        return (await page.evaluate(() => {
-            const el = document.querySelector('#box svg')
-            const vb = el.viewBox.baseVal
-            el.style.maxWidth = 'none'
-            el.setAttribute('width', Math.ceil(vb.width))
-            el.setAttribute('height', Math.ceil(vb.height))
-            return document.getElementById('box').innerHTML
-        })).replace(/&nbsp;/g, '&#160;').replace(/<br>/g, '<br/>').trim()
-    }
-    finally {
-        await browser.close()
-    }
+    return await renderFigPage(translate(data), async (page) => (await page.evaluate(() => {
+        const el = document.querySelector('#box svg')
+        const vb = el.viewBox.baseVal
+        el.style.maxWidth = 'none'
+        el.setAttribute('width', Math.ceil(vb.width))
+        el.setAttribute('height', Math.ceil(vb.height))
+        return document.getElementById('box').innerHTML
+    })).replace(/&nbsp;/g, '&#160;').replace(/<br>/g, '<br/>').trim())
 }
 
 export { genPng, genSvg }
