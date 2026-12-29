@@ -3,7 +3,7 @@
 import isobj from 'wsemi/src/isobj.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
 import isarr from 'wsemi/src/isarr.mjs'
-import isearr from 'wsemi/src/isearr.mjs'
+import isarr1 from 'wsemi/src/isarr1.mjs'
 import { PALETTE, isGroupCls } from './palette.mjs'
 import { deriveLabel } from './derive.mjs'
 
@@ -50,7 +50,7 @@ function readNode(nd, i) {
     else out.title = title
     if (isarr(nd.items)) out.items = Array.from(nd.items, (it, j) => readText(it, `${p}.items[${j}]`) ?? '') //Array.from 一併填補稀疏陣列之空位
     else delete out.items
-    out.label = readText(nd.label, `${p}.label`) ?? (out.title ? deriveLabel(out.title, out.items) : '')
+    out.label = readText(nd.label, `${p}.label`) ?? deriveLabel(title, out.items)
     out.cls = readCls(nd.cls)
     return out
 }
@@ -69,7 +69,7 @@ function readEdge(ed, i, byId) {
 
 export function normalizeInput(inp, mode) {
     if (!iseobj(inp)) fail('inp', 'must be an object with nodes and edges')
-    if (!isearr(inp.nodes)) fail('inp.nodes', 'must be a non-empty array')
+    if (!isarr1(inp.nodes)) fail('inp.nodes', 'must be a non-empty array') //只看長度(isearr 另要求首項非空, [{}] 會被說成空陣列); 各項由 readNode 檢查
     if (!isarr(inp.edges)) fail('inp.edges', 'must be an array')
 
     const nodes = Array.from(inp.nodes, readNode)

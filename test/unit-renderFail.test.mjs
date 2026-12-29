@@ -1,4 +1,4 @@
-// 產圖失敗時之對外錯誤訊息(規則帳本規則 10; R-FC-FAIL-01~05): 帶出原因與公開 CDN 網址, 不帶輸入片段、本機路徑與堆疊
+// 產圖失敗時之對外錯誤訊息(規則帳本規則 10; R-FC-FAIL-01~06): 帶出原因與公開 CDN 網址, 不帶輸入片段、本機路徑與堆疊
 //   頁面以假瀏覽器(經 w-playwright 之 setBrowserTypeForTest)執行: 繪圖庫一律不載入, 頁內腳本以 vm 實跑; 不起真瀏覽器、不連網
 //   事件之次序與內容(request → requestfailed／response → console.error → pageerror; 模組之 import() 在 load 之後)同真瀏覽器
 import assert from 'assert/strict'
@@ -369,6 +369,50 @@ describe('產圖失敗之訊息: drawPage(R-FC-FAIL-03、R-FC-FAIL-04)', functio
         assert.equal(msg, `pX render failed: 原因 | CDN load failed: ${A} (${NET}) | CDN load failed: ${B} (${NET}) | 同一句 | 真因`)
     })
 
+    it('R-FC-FAIL-06 整張圖有上限: 開頁、載入、就緒、取繪圖函式與繪圖任一步懸置, 皆以同一寫法之逾時訊息結束', async function() {
+        const limit = 40
+        const steps = {
+            開頁: [{}, undefined, (browser) => Object.assign(browser, { newPage: () => HANG })],
+            載入: [{ load: () => HANG }],
+            就緒: [{ ready: () => HANG }],
+            取繪圖函式: [{ fn: HANG }],
+            繪圖: [{}, () => HANG],
+        }
+        for (const [name, [step, draw = async () => assert.fail('不應進到繪圖'), patch = () => {}]] of Object.entries(steps)) {
+            const { browser } = setup(step)
+            patch(browser)
+            const err = await drawPage(browser, { ...OPT, limit }, draw).then(() => assert.fail('應失敗'), (e) => e)
+            assert.equal(err.message, `pX render failed: Timeout ${limit}ms exceeded.`, name)
+        }
+    })
+
+    it('R-FC-FAIL-06 整張圖之上限預設 10 分鐘(現行最慢案例之 3 倍以上), 成功與失敗後皆清除', async function() {
+        const kept = [globalThis.setTimeout, globalThis.clearTimeout]
+        const asked = new Map()
+        globalThis.setTimeout = (fn, ms) => {
+            const t = kept[0](fn, ms)
+            asked.set(t, ms)
+            return t
+        }
+        globalThis.clearTimeout = (t) => {
+            asked.delete(t)
+            kept[1](t)
+        }
+        try {
+            const seen = []
+            const { browser } = setup({ load: () => seen.push(...asked.values()) })
+            assert.equal(await drawPage(browser, OPT, async () => 'ok'), 'ok')
+            assert.deepEqual([seen, asked.size], [[600000], 0])
+            await messageOf({}, async () => {
+                throw new Error('原因')
+            })
+            assert.equal(asked.size, 0)
+        }
+        finally {
+            [globalThis.setTimeout, globalThis.clearTimeout] = kept
+        }
+    })
+
     it('R-FC-FAIL-04 結束時清除尚未完成之請求之計時器(成功與失敗皆然)', async function() {
         const kept = [globalThis.setTimeout, globalThis.clearTimeout]
         const alive = new Set()
@@ -385,7 +429,7 @@ describe('產圖失敗之訊息: drawPage(R-FC-FAIL-03、R-FC-FAIL-04)', functio
             const hang = (p) => {
                 p.emit('request', request(A))
                 p.emit('request', request(B))
-                assert.equal(alive.size, 2, '對照: 尚未完成時各有一個計時器')
+                assert.equal(alive.size, 3, '對照: 尚未完成時各有一個計時器, 另有整張圖之上限')
             }
             const { browser } = setup({ load: hang })
             assert.equal(await drawPage(browser, OPT, async () => 'ok'), 'ok')
@@ -445,6 +489,18 @@ describe('產圖失敗之訊息: drawPage(R-FC-FAIL-03、R-FC-FAIL-04)', functio
             return HANG
         }, { timeout: 30 })
         assert.equal(msg, `pX render failed: Timeout 30ms exceeded. | CDN load failed: ${B} (timed out)`)
+    })
+
+    it('R-FC-FAIL-04 繪圖中才載入之模組於上限內完成者照常成功', async function() {
+        const { browser } = setup()
+        const r = await drawPage(browser, OPT, async (p) => {
+            const req = request(B)
+            p.emit('request', req)
+            await sleep(50)
+            p.emit('requestfinished', req)
+            return 'ok'
+        })
+        assert.equal(r, 'ok')
     })
 
     it('R-FC-FAIL-04 繪圖久於上限而請求已完成者照常成功; 成功後仍未完成之請求不成為未處理之拒絕', async function() {
@@ -508,6 +564,7 @@ describe('產圖失敗之訊息: cdnFetchText(R-FC-FAIL-05)', function() {
     let limits // 依序要求之時限
     let handler
     let asked // 依序要求之網址
+    let hangs // 該案之伺服器不會完成回應
 
     before(async function() {
         // 另載一份模組: 快取不與其他測試共用
@@ -523,7 +580,7 @@ describe('產圖失敗之訊息: cdnFetchText(R-FC-FAIL-05)', function() {
         }
         AbortSignal.timeout = (ms) => {
             limits.push(ms)
-            return timeoutOf.call(AbortSignal, 60)
+            return timeoutOf.call(AbortSignal, hangs ? 60 : ms) // 只有等逾時之案縮短; 其餘縮短則整機忙時正常之回應也會逾時
         }
         this.restore = () => {
             globalThis.fetch = native
@@ -535,6 +592,7 @@ describe('產圖失敗之訊息: cdnFetchText(R-FC-FAIL-05)', function() {
     beforeEach(function() {
         limits = []
         asked = []
+        hangs = false
     })
 
     after(async function() {
@@ -546,12 +604,14 @@ describe('產圖失敗之訊息: cdnFetchText(R-FC-FAIL-05)', function() {
     const messageOf = () => cdnFetchText('xyflow-css').then(() => assert.fail('應失敗'), (e) => e.message)
 
     it('R-FC-FAIL-05 連線後無回應: 以 30 秒為限, 訊息寫明逾時與網址', async function() {
+        hangs = true
         handler = () => {}
         assert.equal(await messageOf(), `CDN load failed: ${URL_CSS} (timed out after 30000 ms)`)
         assert.deepEqual([limits, asked], [[30000], [URL_CSS]])
     })
 
     it('R-FC-FAIL-05 內容傳到一半停住: 同一時限亦涵蓋', async function() {
+        hangs = true
         handler = (req, res) => {
             res.writeHead(200, { 'content-length': '100' })
             res.write('half')
@@ -567,6 +627,16 @@ describe('產圖失敗之訊息: cdnFetchText(R-FC-FAIL-05)', function() {
         assert.equal(await messageOf(), `CDN load failed: ${URL_CSS} (HTTP 503)`)
         handler = (req) => req.socket.destroy()
         assert.match(await messageOf(), /^CDN load failed: \S+ \([A-Z_]+\)$/)
+    })
+
+    it('R-FC-FAIL-05 狀態 200 而內容為網頁(代理或登入頁): 寫明內容型別與網址, 不當成樣式表使用', async function() {
+        for (const type of ['text/html', 'text/html; charset=utf-8', 'TEXT/HTML']) {
+            handler = (req, res) => {
+                res.writeHead(200, { 'content-type': type })
+                res.end('<html>登入</html>')
+            }
+            assert.equal(await messageOf(), `CDN load failed: ${URL_CSS} (content type text/html)`, type)
+        }
     })
 
     it('R-FC-FAIL-05 失敗不留快取: 之後取得內容, 再取不重抓', async function() {

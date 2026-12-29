@@ -33,6 +33,7 @@
 - 群組標題另用獨立 `joint.shapes.standard.TextBlock` 置於容器左上角（`x+8, y+4`），文字為動態換行後的多行標題，字重為 `bold`，字色取 `CLS[cls].color`（群組色調的深色前景）。
 - 群組標題元件最後 push 進 cells（置於最上層），確保標題不被節點遮蔽；群組矩形本體在 `graph.resetCells()` 後再呼叫 `cellById.get(gp.id).toBack()` 確保沉底。
 - 支援巢狀群組：`layoutContainer` 遞迴排版，子群組先排內部再以整體尺寸參與外層 dagre。
+- 群組內容區寬度下限 `MINW = 90`（同節點之最小寬）：沒有成員之群組仍有可讀之寬度，標題橫排。
 
 ### 邊與虛線
 
@@ -55,7 +56,7 @@
 
 所有葉節點尺寸由 canvas 量測（`__cx.measureText`）自動推算，無逐圖手調：
 
-- 換行寬度上限：`maxLeafW = 480`（通用常數），`wrapText` 逐字累積，超限即斷行。
+- 換行寬度上限：`maxLeafW = 480`（通用常數），`wrapText` 逐字素（`Intl.Segmenter`）累積，超限即斷行，不拆開由多個碼位組成之字。
 - **矩形節點**：`w = max(textWidth + 34, 90)`、`h = lines × (14 + 7) + 24`（字型大小 `FS = 14`、行間距 `+7`、上下 padding `24`）。
 - **菱形節點**：`tw = textWidth + 24`、`th = lines × (14 + 6) + 16`，再以 `1.9` 倍放大後取 `max(tw*1.9, 130)` × `max(th*1.9, 90)`，使菱形外框有足夠空間包住文字。
 - 群組標題列高度 `titleH`：`wrapText(gp.label, FSG=14.5, cw - GPAD*2)` 後 `lines × (14.5 + 4) + 12`，依群組內容寬度動態換行。

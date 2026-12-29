@@ -34,7 +34,13 @@ describe('normalizeInput: 正規化結果', function() {
         assert.ok(!('group' in r.nodes[3]))
     })
 
-    it('label: 有給照用(數字轉字串); 未給而有 title 衍生 "標題 (項1/項2)"; 兩者皆無為空字串', function() {
+    it('label: 未給而只有 items 者為 "項1/項2"; 有給者不受 title 與 items 影響', function() {
+        // 對應 README〈Input data〉label: with `items` only it shows `item1/item2`; `label` takes precedence
+        const nodes = [{ id: 'a', items: ['x', 2] }, { id: 'b', title: '', items: ['x'] }, { id: 'c', items: [] }, { id: 'd', label: 'L', title: 'T', items: ['x'] }, { id: 'e', label: '', items: ['x'] }]
+        assert.deepStrictEqual(normalizeInput({ nodes, edges: [] }, 'p10').nodes.map((n) => n.label), ['x/2', 'x', '', 'L', ''])
+    })
+
+    it('label: 有給照用(數字轉字串); 未給而有 title 衍生 "標題 (項1/項2)"; 皆無為空字串', function() {
         // 對應「label 未給而有 title 者沿用現行之衍生規則; 兩者皆無者為空字串(不以 id 代替, 不印 undefined)」
         const r = normalizeInput({
             nodes: [{ id: 'a', label: 5 }, { id: 'b', title: 'T', items: ['x', 2] }, { id: 'c', title: 7 }, { id: 'd' }, { id: 'e', label: '', title: 'T' }, { id: 'f', label: null, title: null }],
@@ -118,6 +124,10 @@ const INVALID = []
 for (const v of [undefined, null, 'x', 5, [], {}]) INVALID.push([`inp 為 ${JSON.stringify(v)}`, v, 'invalid inp: must be an object with nodes and edges'])
 for (const v of [undefined, null, 'x', {}, []]) INVALID.push([`nodes 為 ${JSON.stringify(v)}`, mod((d) => Object.assign(d, { nodes: v })), 'invalid inp.nodes: must be a non-empty array'])
 for (const v of [undefined, null, 'x', {}]) INVALID.push([`edges 為 ${JSON.stringify(v)}`, mod((d) => Object.assign(d, { edges: v })), 'invalid inp.edges: must be an array'])
+// 首項無效之陣列不是空陣列: 訊息指到該項
+for (const v of [null, undefined, '', []]) INVALID.push([`nodes 為只有 ${JSON.stringify(v)} 之陣列`, { nodes: [v], edges: [] }, 'invalid inp.nodes[0]: must be a plain object'])
+INVALID.push(['nodes 為只有 {} 之陣列', { nodes: [{}], edges: [] }, `invalid inp.nodes[0].id: ${ID}`])
+INVALID.push(['nodes 為首項無效之多項陣列', { nodes: [null, { id: 'a' }], edges: [] }, 'invalid inp.nodes[0]: must be a plain object'])
 for (const v of [null, undefined, 'x', 1, true, []]) {
     INVALID.push([`nodes[1] 為 ${JSON.stringify(v)}`, mod((d) => Object.assign(d.nodes, { 1: v })), 'invalid inp.nodes[1]: must be a plain object'])
     INVALID.push([`edges[0] 為 ${JSON.stringify(v)}`, mod((d) => Object.assign(d.edges, { 0: v })), 'invalid inp.edges[0]: must be a plain object'])

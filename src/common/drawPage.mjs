@@ -4,7 +4,7 @@
 //   成功時不輸出, 回傳 draw 之結果
 import genPm from 'wsemi/src/genPm.mjs'
 import maskDiagText from 'wsemi/src/maskDiagText.mjs'
-import { isCdnUrl, cdnFailText } from './cdn.mjs'
+import { isCdnUrl, cdnFailText, isHtmlType } from './cdn.mjs'
 
 const MAX_ITEMS = 3 // 載入失敗與頁面錯誤各取前幾筆
 const MAX_LEN = 200 // 單筆之長度上限
@@ -22,10 +22,17 @@ function cdnUrlOf(req) {
     return url
 }
 
+// 整張圖之上限(毫秒): 頁內程式與 document.fonts.ready 沒有自己之上限, 不設則引擎卡住時不會結束也不關瀏覽器
+//   取 10 分鐘: 全套測試最慢之案例約 28 秒; 3000 個節點之圖依產線由數秒至數分鐘, 不可使原本畫得出者失敗
+const DRAW_LIMIT = 600000
+
+const timeoutErr = (ms) => Object.assign(new Error(`Timeout ${ms}ms exceeded.`), { name: 'TimeoutError' }) // 寫法同 Playwright 之逾時
+
 // browser: 由呼叫端開關; pageOpt: browser.newPage 之選項
 // html: 頁面; fn: 頁內繪圖函式名(window[fn]), 未就緒即失敗
 // ready: 頁內就緒條件(未給則 load 後即視為就緒); timeout: 等候就緒之上限, 亦為單一 CDN 請求之上限(毫秒)
-export async function drawPage(browser, { label, html, fn, ready, timeout, pageOpt }, draw) {
+// limit: 自開頁至 draw 完成之上限(毫秒; 各產線用預設值)
+export async function drawPage(browser, { label, html, fn, ready, timeout, pageOpt, limit = DRAW_LIMIT }, draw) {
     const errs = []
     const fails = []
 
@@ -33,6 +40,7 @@ export async function drawPage(browser, { label, html, fn, ready, timeout, pageO
     //   繪圖中才由 import() 載入之模組(p2)沒有其他等候上限, 不設則連線懸置時不會結束
     const open = new Map() // 尚未完成之請求 → 計時器
     const stalled = genPm()
+    const whole = setTimeout(() => stalled.reject(timeoutErr(limit)), limit).unref()
     const settle = (req, why) => {
         if (!open.has(req)) return
         clearTimeout(open.get(req))
@@ -46,13 +54,12 @@ export async function drawPage(browser, { label, html, fn, ready, timeout, pageO
         })
         page.on('request', (req) => {
             if (!cdnUrlOf(req)) return
-            const err = Object.assign(new Error(`Timeout ${timeout}ms exceeded.`), { name: 'TimeoutError' }) // 寫法同 Playwright 之逾時
-            open.set(req, setTimeout(() => stalled.reject(err), timeout).unref())
+            open.set(req, setTimeout(() => stalled.reject(timeoutErr(timeout)), timeout).unref())
         })
         page.on('response', (res) => {
             if (res.status() >= 400) settle(res.request(), `HTTP ${res.status()}`)
             // 本表只有腳本與樣式表: 得到網頁者為代理或登入頁所插入
-            else if (/^text\/html\b/i.test(res.headers()['content-type'])) settle(res.request(), 'content type text/html')
+            else if (isHtmlType(res.headers()['content-type'])) settle(res.request(), 'content type text/html')
         })
         page.on('requestfailed', (req) => settle(req, req.failure()?.errorText || 'request failed'))
         page.on('requestfinished', (req) => settle(req))
@@ -79,6 +86,7 @@ export async function drawPage(browser, { label, html, fn, ready, timeout, pageO
         throw new Error(`${label} render failed: ${[...new Set(parts)].filter(Boolean).join(' | ')}`)
     }
     finally {
+        clearTimeout(whole)
         open.forEach((timer) => clearTimeout(timer))
         open.clear()
     }

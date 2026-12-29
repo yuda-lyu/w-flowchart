@@ -13,7 +13,7 @@
  ],
  "p2 rich svg": [
   [
-   "---\nconfig:\n  layout: elk\n---\nflowchart LR\n  subgraph n_g[\"群組甲\"]\n    direction TB\n    subgraph n_h[\"子群\"]\n      direction TB\n      n_1[\"數字識別\"]\n    end\n    n_constructor[\"服務 (甲/2)\"]\n  end\n  n_d{\"判斷?\"}\n  n_x_y[\" \"]\n  subgraph n_toString[\"自訂群組\"]\n    direction TB\n  end\n  n_x_y_2[\"淨化同名甲\"]\n  n_x_y_3[\"淨化同名乙\"]\n  n_empty[\" \"]\n  n_length[\"長度\"]\n  n_1 -->|\"呼叫\"| n_constructor\n  n_constructor --> n_d\n  n_d -.->|\"退回\"| n_1\n  n_d --> n_x_y\n  n_x_y --> n_x_y_2\n  n_x_y_2 -->|\"5\"| n_x_y_3\n  n_g -->|\"群組出邊\"| n_d\n  n_d --> n_length\n  n_toString --> n_h\n  n_x_y_3 --> n_x_y_3\n  n_length --> n_empty\n  classDef blueG fill:#f5f9fe,stroke:#3f6fb0,stroke-width:1.5px,color:#3f6fb0;\n  classDef greenG2 fill:#eaf4ef,stroke:#348a5c,stroke-width:1.5px,color:#348a5c;\n  classDef green fill:#eaf4ef,stroke:#348a5c,stroke-width:1.5px,color:#1c2b36;\n  classDef orange fill:#fcf0e2,stroke:#c46e1a,stroke-width:1.5px,color:#1c2b36;\n  classDef diamond fill:#fcf0e2,stroke:#c46e1a,stroke-width:1.5px,color:#23303a;\n  classDef clsOther fill:#eef4fb,stroke:#3f6fb0,stroke-width:1.5px,color:#1c2b36;\n  classDef clsOtherG fill:#eef4fb,stroke:#3f6fb0,stroke-width:1.5px,color:#1c2b36;\n  classDef red fill:#fbecea,stroke:#c0392b,stroke-width:1.5px,color:#23303a;\n  classDef done fill:#eaf4ef,stroke:#256046,stroke-width:1.5px,color:#256046;\n  classDef purple fill:#f4f0fa,stroke:#8163ad,stroke-width:1.5px,color:#23303a;\n  class n_g blueG;\n  class n_h greenG2;\n  class n_1 green;\n  class n_constructor orange;\n  class n_d diamond;\n  class n_x_y,n_length clsOther;\n  class n_toString clsOtherG;\n  class n_x_y_2 red;\n  class n_x_y_3 done;\n  class n_empty purple;",
+   "---\nconfig:\n  layout: elk\n---\nflowchart LR\n  subgraph n_g[\"群組甲\"]\n    direction TB\n    subgraph n_h[\"子群\"]\n      direction TB\n      n_1[\"數字識別\"]\n    end\n    n_constructor[\"服務 (甲/2)\"]\n  end\n  n_d{\"判斷?\"}\n  n_x_y[\" \"]\n  n_toString[\"自訂群組\"]\n  n_x_y_2[\"淨化同名甲\"]\n  n_x_y_3[\"淨化同名乙\"]\n  n_empty[\" \"]\n  n_length[\"長度\"]\n  n_1 -->|\"呼叫\"| n_constructor\n  n_constructor --> n_d\n  n_d -.->|\"退回\"| n_1\n  n_d --> n_x_y\n  n_x_y --> n_x_y_2\n  n_x_y_2 -->|\"5\"| n_x_y_3\n  n_g -->|\"群組出邊\"| n_d\n  n_d --> n_length\n  n_toString --> n_h\n  n_x_y_3 --> n_x_y_3\n  n_length --> n_empty\n  classDef blueG fill:#f5f9fe,stroke:#3f6fb0,stroke-width:1.5px,color:#3f6fb0;\n  classDef greenG2 fill:#eaf4ef,stroke:#348a5c,stroke-width:1.5px,color:#348a5c;\n  classDef green fill:#eaf4ef,stroke:#348a5c,stroke-width:1.5px,color:#1c2b36;\n  classDef orange fill:#fcf0e2,stroke:#c46e1a,stroke-width:1.5px,color:#1c2b36;\n  classDef diamond fill:#fcf0e2,stroke:#c46e1a,stroke-width:1.5px,color:#23303a;\n  classDef clsOther fill:#eef4fb,stroke:#3f6fb0,stroke-width:1.5px,color:#1c2b36;\n  classDef clsOtherG fill:#eef4fb,stroke:#3f6fb0,stroke-width:1.5px,color:#1c2b36;\n  classDef red fill:#fbecea,stroke:#c0392b,stroke-width:1.5px,color:#23303a;\n  classDef done fill:#eaf4ef,stroke:#256046,stroke-width:1.5px,color:#256046;\n  classDef purple fill:#f4f0fa,stroke:#8163ad,stroke-width:1.5px,color:#23303a;\n  class n_g blueG;\n  class n_h greenG2;\n  class n_1 green;\n  class n_constructor orange;\n  class n_d diamond;\n  class n_x_y,n_length clsOther;\n  class n_toString clsOtherG;\n  class n_x_y_2 red;\n  class n_x_y_3 done;\n  class n_empty purple;",
    0
   ]
  ],
@@ -40,8 +40,8 @@
    "",
    ""
   ],
-  "#spacing: 40\n#direction: right\n#font: Microsoft JhengHei\n#.blue: fill=#eef4fb stroke=#3f6fb0\n#.green: fill=#eaf4ef stroke=#348a5c\n#.orange: fill=#fcf0e2 stroke=#c46e1a\n#.purple: fill=#f4f0fa stroke=#8163ad\n#.red: fill=#fbecea stroke=#c0392b\n#.done: fill=#eaf4ef stroke=#256046\n#.blueg: fill=#f5f9fe stroke=#3f6fb0\n#.bluegb: fill=#eef4fb stroke=#3f6fb0\n#.greeng: fill=#f0f7f3 stroke=#348a5c\n#.greengb: fill=#eaf4ef stroke=#348a5c\n#.orangeg: fill=#fdf6ec stroke=#c46e1a\n#.purpleg: fill=#faf7fd stroke=#8163ad\n[<blueg>群組甲]\n[<greengb>子群]\n[<green>數字識別]\n[<orange>服務 (甲/2)]\n[<choice>判斷?]\n[<clsother>0]\n[<clsotherg>自訂群組]\n[<red>淨化同名甲]\n[<done>淨化同名乙]\n[<purple>1]\n[<clsother>長度]\n[群組甲] --> [子群]\n[子群] --> [數字識別]\n[群組甲] --> [服務 (甲/2)]\n[數字識別] 呼叫 -> [服務 (甲/2)]\n[服務 (甲/2)] -> [判斷?]\n[判斷?] 退回 --> [數字識別]\n[判斷?] -> [0]\n[0] -> [淨化同名甲]\n[淨化同名甲] 5 -> [淨化同名乙]\n[群組甲] 群組出邊 -> [判斷?]\n[判斷?] -> [長度]\n[自訂群組] -> [子群]\n[淨化同名乙] -> [淨化同名乙]\n[長度] -> [1]",
-  "#spacing: 40\n#direction: right\n#font: Microsoft JhengHei\n#.blue: fill=#eef4fb stroke=#3f6fb0\n#.green: fill=#eaf4ef stroke=#348a5c\n#.orange: fill=#fcf0e2 stroke=#c46e1a\n#.purple: fill=#f4f0fa stroke=#8163ad\n#.red: fill=#fbecea stroke=#c0392b\n#.done: fill=#eaf4ef stroke=#256046\n#.blueg: fill=#f5f9fe stroke=#3f6fb0\n#.bluegb: fill=#eef4fb stroke=#3f6fb0\n#.greeng: fill=#f0f7f3 stroke=#348a5c\n#.greengb: fill=#eaf4ef stroke=#348a5c\n#.orangeg: fill=#fdf6ec stroke=#c46e1a\n#.purpleg: fill=#faf7fd stroke=#8163ad\n[<blueg>群組甲]\n[<greengb>子群]\n[<green>數字識別]\n[<orange>服務 (甲/2)]\n[<choice>判斷?]\n[<clsother>0]\n[<clsotherg>自訂群組]\n[<red>淨化同名甲]\n[<done>淨化同名乙]\n[<purple>1]\n[<clsother>長度]\n[群組甲] --> [子群]\n[子群] --> [數字識別]\n[群組甲] --> [服務 (甲/2)]\n[數字識別] 呼叫 -> [服務 (甲/2)]\n[服務 (甲/2)] -> [判斷?]\n[判斷?] 退回 --> [數字識別]\n[判斷?] -> [0]\n[0] -> [淨化同名甲]\n[淨化同名甲] 5 -> [淨化同名乙]\n[群組甲] 群組出邊 -> [判斷?]\n[判斷?] -> [長度]\n[自訂群組] -> [子群]\n[淨化同名乙] -> [淨化同名乙]\n[長度] -> [1]"
+  "#spacing: 40\n#direction: right\n#font: Microsoft JhengHei\n#.blue: fill=#eef4fb stroke=#3f6fb0\n#.green: fill=#eaf4ef stroke=#348a5c\n#.orange: fill=#fcf0e2 stroke=#c46e1a\n#.purple: fill=#f4f0fa stroke=#8163ad\n#.red: fill=#fbecea stroke=#c0392b\n#.done: fill=#eaf4ef stroke=#256046\n#.blueg: fill=#f5f9fe stroke=#3f6fb0\n#.bluegb: fill=#eef4fb stroke=#3f6fb0\n#.greeng: fill=#f0f7f3 stroke=#348a5c\n#.greengb: fill=#eaf4ef stroke=#348a5c\n#.orangeg: fill=#fdf6ec stroke=#c46e1a\n#.purpleg: fill=#faf7fd stroke=#8163ad\n#.clsother: fill=#eef4fb stroke=#3f6fb0\n#.clsotherg: fill=#eef4fb stroke=#3f6fb0\n[<blueg>群組甲]\n[<greengb>子群]\n[<green>數字識別]\n[<orange>服務 (甲/2)]\n[<choice>判斷?]\n[<clsother>0]\n[<clsotherg>自訂群組]\n[<red>淨化同名甲]\n[<done>淨化同名乙]\n[<purple>1]\n[<clsother>長度]\n[群組甲] --> [子群]\n[子群] --> [數字識別]\n[群組甲] --> [服務 (甲/2)]\n[數字識別] 呼叫 -> [服務 (甲/2)]\n[服務 (甲/2)] -> [判斷?]\n[判斷?] 退回 --> [數字識別]\n[判斷?] -> [0]\n[0] -> [淨化同名甲]\n[淨化同名甲] 5 -> [淨化同名乙]\n[群組甲] 群組出邊 -> [判斷?]\n[判斷?] -> [長度]\n[自訂群組] -> [子群]\n[淨化同名乙] -> [淨化同名乙]\n[長度] -> [1]",
+  "#spacing: 40\n#direction: right\n#font: Microsoft JhengHei\n#.blue: fill=#eef4fb stroke=#3f6fb0\n#.green: fill=#eaf4ef stroke=#348a5c\n#.orange: fill=#fcf0e2 stroke=#c46e1a\n#.purple: fill=#f4f0fa stroke=#8163ad\n#.red: fill=#fbecea stroke=#c0392b\n#.done: fill=#eaf4ef stroke=#256046\n#.blueg: fill=#f5f9fe stroke=#3f6fb0\n#.bluegb: fill=#eef4fb stroke=#3f6fb0\n#.greeng: fill=#f0f7f3 stroke=#348a5c\n#.greengb: fill=#eaf4ef stroke=#348a5c\n#.orangeg: fill=#fdf6ec stroke=#c46e1a\n#.purpleg: fill=#faf7fd stroke=#8163ad\n#.clsother: fill=#eef4fb stroke=#3f6fb0\n#.clsotherg: fill=#eef4fb stroke=#3f6fb0\n[<blueg>群組甲]\n[<greengb>子群]\n[<green>數字識別]\n[<orange>服務 (甲/2)]\n[<choice>判斷?]\n[<clsother>0]\n[<clsotherg>自訂群組]\n[<red>淨化同名甲]\n[<done>淨化同名乙]\n[<purple>1]\n[<clsother>長度]\n[群組甲] --> [子群]\n[子群] --> [數字識別]\n[群組甲] --> [服務 (甲/2)]\n[數字識別] 呼叫 -> [服務 (甲/2)]\n[服務 (甲/2)] -> [判斷?]\n[判斷?] 退回 --> [數字識別]\n[判斷?] -> [0]\n[0] -> [淨化同名甲]\n[淨化同名甲] 5 -> [淨化同名乙]\n[群組甲] 群組出邊 -> [判斷?]\n[判斷?] -> [長度]\n[自訂群組] -> [子群]\n[淨化同名乙] -> [淨化同名乙]\n[長度] -> [1]"
  ],
  "p3 special svg": [
   [
@@ -538,6 +538,25 @@
       }
      },
      {
+      "id": "id_1",
+      "type": "rect",
+      "style": {
+       "size": [
+        96,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "自訂群組",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
       "id": "x-y",
       "type": "rect",
       "style": {
@@ -647,23 +666,6 @@
        "fill": "#eaf4ef",
        "fillOpacity": 0.3,
        "stroke": "#348a5c",
-       "lineWidth": 2
-      }
-     },
-     {
-      "id": "id_1",
-      "type": "rect",
-      "style": {
-       "zIndex": -10,
-       "labelText": "自訂群組",
-       "labelPlacement": "top",
-       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
-       "labelFontSize": 15,
-       "labelFontWeight": 700,
-       "labelFill": "#1c2b36",
-       "fill": "#eef4fb",
-       "fillOpacity": 0.3,
-       "stroke": "#3f6fb0",
        "lineWidth": 2
       }
      }
@@ -987,6 +989,25 @@
       }
      },
      {
+      "id": "id_1",
+      "type": "rect",
+      "style": {
+       "size": [
+        96,
+        46
+       ],
+       "radius": 6,
+       "lineWidth": 1.8,
+       "fill": "#eef4fb",
+       "stroke": "#3f6fb0",
+       "labelText": "自訂群組",
+       "labelPlacement": "center",
+       "labelFill": "#1c2b36",
+       "labelFontSize": 14,
+       "labelFontFamily": "'Microsoft JhengHei', sans-serif"
+      }
+     },
+     {
       "id": "x-y",
       "type": "rect",
       "style": {
@@ -1096,23 +1117,6 @@
        "fill": "#eaf4ef",
        "fillOpacity": 0.3,
        "stroke": "#348a5c",
-       "lineWidth": 2
-      }
-     },
-     {
-      "id": "id_1",
-      "type": "rect",
-      "style": {
-       "zIndex": -10,
-       "labelText": "自訂群組",
-       "labelPlacement": "top",
-       "labelFontFamily": "'Microsoft JhengHei', sans-serif",
-       "labelFontSize": 15,
-       "labelFontWeight": 700,
-       "labelFill": "#1c2b36",
-       "fill": "#eef4fb",
-       "fillOpacity": 0.3,
-       "stroke": "#3f6fb0",
        "lineWidth": 2
       }
      }
@@ -1846,7 +1850,7 @@
       "type": "rect",
       "style": {
        "zIndex": -10,
-       "labelText": "[x]y;z",
+       "labelText": "[x]y;z",
        "labelPlacement": "top",
        "labelFontFamily": "'Microsoft JhengHei', sans-serif",
        "labelFontSize": 15,
@@ -1869,7 +1873,7 @@
        "lineWidth": 2.2,
        "endArrow": true,
        "stroke": "#44505a",
-       "labelText": "\"q\"[r];",
+       "labelText": "\"q\"[r];",
        "labelFontFamily": "'Microsoft JhengHei', sans-serif",
        "labelFontSize": 12.5,
        "labelFill": "#4a5560",
@@ -3205,6 +3209,16 @@
      "font": "#1c2b36"
     },
     {
+     "id": "toString",
+     "label": "自訂群組",
+     "parent": null,
+     "mi": 6,
+     "diamond": false,
+     "fill": "#eef4fb",
+     "stroke": "#3f6fb0",
+     "font": "#1c2b36"
+    },
+    {
      "id": "x-y",
      "label": "淨化同名甲",
      "parent": null,
@@ -3263,15 +3277,6 @@
      "fill": "#eaf4ef",
      "stroke": "#348a5c",
      "font": "#348a5c"
-    },
-    {
-     "id": "toString",
-     "label": "自訂群組",
-     "parent": null,
-     "mi": 6,
-     "fill": "#eef4fb",
-     "stroke": "#3f6fb0",
-     "font": "#1c2b36"
     }
    ],
    "edges": [

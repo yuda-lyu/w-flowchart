@@ -38,7 +38,7 @@ npm i w-flowchart
 ### 渲染瀏覽器(經 w-playwright 啟動)
 本套件以無頭瀏覽器(Playwright 之 Chromium headless shell)渲染,**一律經自有套件 `w-playwright` 啟動**,不直接依賴 `playwright`／`playwright-core`;渲染所用之繪圖庫由 jsDelivr CDN 於頁面內載入,渲染時需連網。
 
-1. **安裝即帶入 playwright-core 1.64.1**(經 w-playwright 之 `dependencies`,精確版本)。不需、也不應另裝 `playwright` 或 `playwright-core`。
+1. **安裝即帶入 playwright-core**(經 w-playwright 之 `dependencies`,精確版本;實裝版號見 `node_modules/playwright-core/package.json` 之 `version`)。不需、也不應另裝 `playwright` 或 `playwright-core`。
 2. **受管瀏覽器之取得**:本套件**不自動下載瀏覽器**。首次使用(或離線部署前)以 w-playwright 取得,**不要用 `npx playwright install`**(依賴樹中他版被提升時會下載到不同版本之瀏覽器):
    ```js
    import wpw from 'w-playwright'
@@ -46,11 +46,11 @@ npm i w-flowchart
    await wpw.ensureChromium() //取得 headless shell(本套件渲染所用)
    ```
    未安裝而渲染時,`WFlowchart()` reject 之 Error 帶 `code: 'E_BROWSER_MISSING'`(訊息附 `ensureChromium` 用法)。
-3. **離線**:於可連網之機器以同版 w-playwright 執行 `ensureChromium()`,把 Playwright 之瀏覽器資料夾(Windows 預設 `%LOCALAPPDATA%\ms-playwright` 內之 `chromium_headless_shell-1248`)複製至目標機,並以環境變數 `PLAYWRIGHT_BROWSERS_PATH` 指向該資料夾;**此變數須在載入本套件前設定**(Playwright 於模組載入時決定瀏覽器目錄)。此項只涵蓋瀏覽器;繪圖庫仍由 jsDelivr CDN 載入(本套件目前無改用本機來源之選項),渲染時仍需連網。
+3. **離線**:於可連網之機器以同版 w-playwright 執行 `ensureChromium()`,把 Playwright 之瀏覽器資料夾(Windows 預設 `%LOCALAPPDATA%\ms-playwright` 內之 `chromium_headless_shell-<修訂號>`;修訂號為 `node_modules/playwright-core/browsers.json` 內 `chromium-headless-shell` 之 `revision`)複製至目標機,並以環境變數 `PLAYWRIGHT_BROWSERS_PATH` 指向該資料夾;**此變數須在載入本套件前設定**(Playwright 於模組載入時決定瀏覽器目錄)。此項只涵蓋瀏覽器;繪圖庫仍由 jsDelivr CDN 載入(本套件目前無改用本機來源之選項),渲染時仍需連網。
 4. **本套件只用受管之 headless shell,不使用系統之 Google Chrome／Microsoft Edge**,故不需安裝它們。
 5. **一律加入之守門參數**:w-playwright 於每次啟動之命令列恰給一個 `--disable-features`(Playwright 預設清單＋`AutofillAiWalletPrivatePasses`＋呼叫端自給者,置於呼叫端 args 之末),並以 `ignoreDefaultArgs` 去掉 Playwright 預設之那一串。原因:Windows 上 Chromium 153 起,每啟動一個新的瀏覽器根行程,即以無效密碼替目前之 Windows 使用者呼叫一次 `LogonUser`(安全性紀錄 4625、錯誤密碼次數 +1,本機原則 10 分鐘內 10 次即鎖定帳號);停用功能 `AutofillAiWalletPrivatePasses` 即不再發生。本套件之使用者不能停用此守門。
 6. **不支援之環境**:`PWDEBUG` 為 inspector 模式之值、`SELENIUM_REMOTE_URL` 有值時(會使守門失效),啟動 reject `E_ENV`。
-7. **行為變更**(自改經 w-playwright 啟動起):①啟動失敗時 `WFlowchart()` reject 之 Error 帶 w-playwright 之 `code`(`E_BROWSER_MISSING`、`E_LAUNCH`、`E_LAUNCH_TIMEOUT`、`E_ENV`、`E_PW_VERSION`),訊息為固定詞彙,不再是 Playwright 之原訊息(如 `Executable doesn't exist`);②環境變數 `W_PLAYWRIGHT_LOGON_GUARD` 開啟(預設關)時,w-playwright 於啟動非 headless shell 之瀏覽器前檢查錯誤密碼次數;本套件只啟動 headless shell,不受此守門限制;③輸出之 PNG／SVG 不變(同 Playwright 1.64.1、同參數,只多守門功能)。
+7. **行為變更**(自改經 w-playwright 啟動起):①啟動失敗時 `WFlowchart()` reject 之 Error 帶 w-playwright 之 `code`(`E_BROWSER_MISSING`、`E_LAUNCH`、`E_LAUNCH_TIMEOUT`、`E_ENV`、`E_PW_VERSION`),訊息為固定詞彙,不再是 Playwright 之原訊息(如 `Executable doesn't exist`);②環境變數 `W_PLAYWRIGHT_LOGON_GUARD` 開啟(預設關)時,w-playwright 於啟動非 headless shell 之瀏覽器前檢查錯誤密碼次數;本套件只啟動 headless shell,不受此守門限制;③輸出之 PNG／SVG 不變(改用當時為同版 Playwright、同參數,只多守門功能)。
 
 ## 用法
 改寫自 `src/WFlowchart.mjs` 之說明範例(換用較少之節點)。
@@ -128,7 +128,7 @@ label 換行行為(p10):label 過寬時會依最大寬度自動斷行(中文於�
 | `inp.nodes[i]`, `inp.edges[i]` | plain object | `must be a plain object` |
 | `inp.nodes[i].id` | non-empty string or finite number, converted to string (`1` and `'1'` are the same id) | `must be a non-empty string or a finite number`; `must be unique` |
 | `inp.nodes[i].group` | absent, or the id of a group node (`cls` ending in `G` or `G2`); groups may nest but not form a cycle | `must be a non-empty string or a finite number`; `must be the id of a group node`; `must not form a containment cycle` |
-| `inp.nodes[i].label`, `.title`, `.items[j]` | string or finite number, or absent. Without `label`, a node with `title` shows `title (item1/item2)`; without both it shows nothing | `must be a string or a finite number` |
+| `inp.nodes[i].label`, `.title`, `.items[j]` | string or finite number, or absent. `label` is shown when it is given, also next to `title` and `items`. Without `label`, a node shows `title (item1/item2)`, only `title` when there are no `items`, or only `item1/item2` when there is no `title`; without all three it shows nothing | `must be a string or a finite number` |
 | `inp.nodes[i].items` | array; any other value counts as absent | — |
 | `inp.nodes[i].cls` | palette key of `src/common/palette.mjs`; anything else gets the default look (still a group when it ends in `G` or `G2`) | — |
 | `inp.edges[i].from`, `.to` | the id of a node | `must be a non-empty string or a finite number`; `must be the id of a node` |
@@ -142,7 +142,9 @@ label 換行行為(p10):label 過寬時會依最大寬度自動斷行(中文於�
 | `opt.debug` | `true` prints a warning when a given option is not accepted and the default is used | `false` |
 | `opt.funLog` | function `(msg, { fn, reason, key }) => {}` that receives the warning instead of `console.warn` | `null` |
 
-An option with any other value does not reject the call: the default is used.
+An option with any other value does not reject the call: the default is used. The warning for an option is given once per process: later calls with the same option do not repeat it.
+
+**A group node without members** (`cls` ending in `G` or `G2`, and no node names it as its `group`) is drawn in every mode as one box in its group colour with its title inside. Edges may start and end at it, and it may itself be a member of another group.
 
 **Labels are always displayed literally.** Node, diamond, group, edge, `title` and `items` texts appear exactly as given in every mode: HTML tags, entities, Markdown and the syntax of the drawing engines are not interpreted and nothing in a label is executed. `\n` still forces a line break where the engine supports it.
 
@@ -161,9 +163,26 @@ When a drawing cannot be produced, the call rejects with an `Error`. In every mo
 - Every part is one line of limited length, without stack traces.
 - `p5` draws without a browser and loads nothing from the CDN; its call rejects with the original error of the engine.
 
-Rendering waits for the drawing libraries for at most 30 seconds (the page load of every mode, and the readiness of `p8`), 90 seconds (`p2`) or 60 seconds (the other modes). A failed request that does not stop the drawing, such as an optional style sheet, is not reported. Errors of launching the browser keep the `code` described above.
+Rendering waits for the drawing libraries for at most 30 seconds (the page load of every mode, and the readiness of `p8`), 90 seconds (`p2`) or 60 seconds (the other modes). In every mode except `p5` the whole drawing, from opening the page to the captured picture, may take at most 10 minutes; after that the call rejects with `<mode> render failed: Timeout 600000ms exceeded.` and the browser is closed. A failed request that does not stop the drawing, such as an optional style sheet, is not reported. Errors of launching the browser keep the `code` described above.
 
 ## Breaking changes
+
+### After 1.0.112
+
+| Before | Now | What to do |
+| --- | --- | --- |
+| A group node without members: `p2` and `p6` failed when an edge or another group used it, `p9` failed for nested ones and otherwise drew a dot without its edges, `p7` broke its title after every character, `p2` and `p10` drew the title without a box | Every mode draws one box in the group colour, with the title inside and the edges attached | — |
+| `p10` showed `title` instead of `label` when a node with `items` had both | `label` is shown in every mode | Leave out `label` to show `title` and `items` |
+| A node with only `items` was blank in every mode except `p10` | It shows `item1/item2` | — |
+| `p3` drew a `cls` outside the palette in the colours of its engine | It has the default look, as in the other modes | Use a palette key to get a colour |
+| `p2` with `dir: 'BT'` laid out the members of a group in the same direction as the chart | They run across the chart, as with `TB`, `LR` and `RL` | — |
+| `p8` with `dir: 'RL'` placed the label of an edge that enters or leaves a group away from that edge, and used the spacing of `TB` | The label is on the edge and the spacing is that of `LR` | — |
+| `p7` and `p8` could break a line inside an emoji sequence or a flag | A character made of several code points stays together | — |
+| `p6` with `output: 'svg'` turned the private-use character U+E002 of a label into <code>&#124;</code> | The character is kept | — |
+| Opened on its own, an SVG of `p7` or `p8` lacked the group titles (`p8` also the node labels), and an SVG of `p3` (edge labels) or `p10` used the default font of the viewer | The texts are shown, in the same font as in the PNG | — |
+| A drawing that never finished kept the call and the browser open without limit | The call rejects after 10 minutes in every mode except `p5` | — |
+| `p8` with `output: 'svg'` put a web page returned instead of its style sheet, such as the login page of a proxy, into the SVG | The call rejects with `content type text/html` (see above) | — |
+| `nodes: [{}]`, `[null]` or `['']` was reported as `invalid inp.nodes: must be a non-empty array` | The message names the item, e.g. `invalid inp.nodes[0].id: must be a non-empty string or a finite number` | Update code that compares messages |
 
 ### After 1.0.109
 

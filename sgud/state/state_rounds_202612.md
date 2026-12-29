@@ -2,6 +2,14 @@
 
 現況見 `state.md`;本檔只在需要某輪細節時查閱.段名「最近一次驗證」「前次驗證」係搬出當時之相對稱呼.
 
+## 最近一次驗證(2026-12-24:產圖失敗之訊息帶出原因與 CDN 網址)
+
+- 套件版號 1.0.109;規則帳本規則 10 之改動未發布(`dist/` 仍為 1.0.109 之產物),標準圖 0 改動.
+- 不起真瀏覽器之測試已跑:`unit-renderFail` 67、`unit-engineData` 29、`unit-inputGuard` 101、`unit-inlineScript` 5、`unit-wpwOnly` 4、`unit-cdnWiring`(R-FC-CDN-02 以外)14、`api-wpwWiring`(真瀏覽器 1 案以外)19,皆通過.
+- **待跑**:以真瀏覽器渲染之測試檔(`p1`～`p10`、`api-adv-p1`～`p10`、`api-drawn`、`wflowchart`、`unit-p10CycleOrder`、`unit-cdnWiring` 之 R-FC-CDN-02、`api-wpwWiring` 之真瀏覽器案);交付前跑全套.
+- 前一次全套 `npm test`(2026-12-22,規則 5~8):1291 passing、0 failing、1 pending(p1 群組之自我迴圈).
+- 十條產線同一套規則(規則帳本規則 5~8);改動範圍 → 測試檔見規則 9(含交給引擎之資料 golden:`test/unit-engineData.test.mjs`).歷輪紀錄見 `state_rounds_202612.md`.
+
 ## 最近一次驗證(2026-12-08,排程第 992 項:p10 含環圖之根層斷環依數據之節點順序,Gitea semi/opensrcOper #321)
 
 - 套件版號 1.0.88(本輪未改版、未發布、未提交;`dist/`、`script.txt`、`package.json`、標準圖皆 0 改動).

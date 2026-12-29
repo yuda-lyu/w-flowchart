@@ -11,7 +11,8 @@ installCdn()
 
 export const LABELS = ['say "hi"', 'it\'s', '`tick`', '[x]', '{x}', '(x)', 'a|b', 'a;b', 'a#b', '#35;', '&amp;', '&lt;', '<b>x</b>',
     // eslint-disable-next-line no-template-curly-in-string -- 標籤樣本本就含 ${
-    '</script><img src=x onerror="window.__xss=1">', '</script><img src=x onerror=window.__xss=1>', '$x', '${x}', 'line1\nline2', 'back\\\\slash', '%% c', 'a-->b', '<x', '#lead', '[', ']', '|', '\\', '', '   ']
+    '</script><img src=x onerror="window.__xss=1">', '</script><img src=x onerror=window.__xss=1>', '$x', '${x}', 'line1\nline2', 'back\\\\slash', '%% c', 'a-->b', '<x', '#lead', '[', ']', '|', '\\', '', '   ',
+    '\u{E000}0\u{E001}[|]\u{E002}'] // 私用區字元(部分產線以之為佔位字)
 
 export const IDS = ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf', 'prototype', 'end', 'click', 'style', 'label',
     'a b', '中文', 'a-b', 'a.b', 'a:b', 'a_b', 'a+b', 1, '2', 'root', 'e0', 'e0_ps', 'default', 'class', 'subgraph', 'graph', 'linkStyle', 'direction', 'length']
@@ -46,7 +47,7 @@ function buildLabels(pos, idxs) {
 // 第 i 個標籤於該位置應出現之文字(p10 之富節點標題與項目分列顯示, 其餘產線為「標題 (項目)」)
 function expectedTexts(mode, pos, i) {
     const l = LABELS[i]
-    if (pos === 'title') return mode === 'p10' ? [l, `it${i}`].filter(() => l !== '') : [l ? `${l} (it${i})` : '']
+    if (pos === 'title') return mode === 'p10' ? [l, `it${i}`] : [l ? `${l} (it${i})` : `it${i}`] // 標題為空者只顯示項目
     if (pos === 'items') return mode === 'p10' ? [`T${i}`, l] : [`T${i} (${l})`]
     return [l]
 }
@@ -90,6 +91,9 @@ export const STRUCTS = {
     '只有一個節點': { nodes: [N('a')], edges: [] },
     'edges 為空陣列': { nodes: [N('a'), N('b'), G('g'), N('c', { group: 'g' })], edges: [] },
     '邊之端點為群組': { nodes: [G('g'), N('a', { group: 'g' }), N('b')], edges: [{ from: 'g', to: 'b', label: 'E1' }] },
+    '邊之端點為空群組': { nodes: [N('a'), G('g'), N('b')], edges: [{ from: 'a', to: 'g', label: 'E1' }, { from: 'g', to: 'b', label: 'E2' }] },
+    '群組內只有空群組且皆為邊之端點': { nodes: [N('a'), G('p'), G('q', { group: 'p' }), G('r', { group: 'q' }), N('b')], edges: [{ from: 'a', to: 'p', label: 'E1' }, { from: 'r', to: 'b', label: 'E2' }] },
+    '空群組之自我迴圈': { nodes: [G('g'), N('a')], edges: [{ from: 'g', to: 'g', label: 'E1' }, { from: 'a', to: 'g', label: 'E2' }] },
     '群組之自我迴圈': { nodes: [G('g'), N('a', { group: 'g' })], edges: [{ from: 'g', to: 'g', label: 'E1' }] },
     '只有一個群組': { nodes: [G('g')], edges: [] },
     '空白標籤之節點': { nodes: [N('a'), N('b'), N('c', { label: '' }), N('d', { label: '' }), N('e', { label: ' ' })], edges: [{ from: 'a', to: 'c', label: 'E1' }, { from: 'b', to: 'd', label: 'E2' }, { from: 'b', to: 'e', label: 'E3' }] },

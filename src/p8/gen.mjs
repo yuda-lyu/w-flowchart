@@ -8,6 +8,7 @@ import { PALETTE, EDGE, FONT, colorOf } from '../common/palette.mjs'
 import { cdnScript, cdnStyle, cdnFetchText } from '../common/cdn.mjs'
 import { toScript } from '../common/toScript.mjs'
 import { safeIds } from '../common/safeIds.mjs'
+import { withHtmlNs } from '../common/standaloneSvg.mjs'
 import { drawPage } from '../common/drawPage.mjs'
 
 // @logicflow/core(js+css)+ dagre 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
@@ -66,14 +67,16 @@ var COLLIDE_TOL = 2          // 重疊 >此像素 才計為碰撞(僅供回報�
 // 量測文字寬度
 var _cv = document.createElement('canvas'); var _cx = _cv.getContext('2d')
 function measure(t, font){ _cx.font = font; return _cx.measureText(t).width }
+var _graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 
 // 將長 label 依最大寬度斷行: 中文逐字可斷; 連續英數識別字(token)視為不可攔腰斷之整體, 整段超寬才獨佔一行。
 function wrap(label, maxW, font){
   _cx.font = font
   // 先切成 token: 連續英數(含 . _ / 等識別字常見字元)為一個 token, 其餘(中文/標點/空白)逐字
-  var chars = Array.from(label)
+  //   逐字以字素為單位(表情符號之組合、附加符號、旗幟由多個碼位組成, 拆開會變成另外的字)
+  var chars = Array.from(_graphemes.segment(label), function(x){ return x.segment })
   var tokens = [], buf = ''
-  function isWordChar(c){ return /[0-9A-Za-z._/\\-]/.test(c) }
+  function isWordChar(c){ return /^[0-9A-Za-z._/\\-]$/.test(c) }
   for (var i=0;i<chars.length;i++){
     if (isWordChar(chars[i])){ buf += chars[i] }
     else { if (buf){ tokens.push(buf); buf='' } tokens.push(chars[i]) }
@@ -134,6 +137,9 @@ function prepare(fig){
   })
   return { nodes: nodes, edges: edges, byId: byId, groupIds: groupIds, rankDir: fig.rankDir }
 }
+
+// 主軸是否為水平(LR 與 RL 同一套間距與標籤座標算法; TB 與 BT 同此)
+function isHorizontal(P){ return P.rankDir === 'LR' || P.rankDir === 'RL' }
 
 // ---- 以給定間距做 dagre compound 排版, 回傳座標/群組框/邊標籤座標(供偵測與渲染) ----
 function layout(P, nodeSep, rankSep){
@@ -215,7 +221,7 @@ function layout(P, nodeSep, rankSep){
     var tgt = geo.get(ed.target) || geo.get(inId)
     if (!o || !box || !tgt) return null
     var bias = LABEL_BIAS, obias = 1 - LABEL_BIAS
-    if (P.rankDir === 'LR'){
+    if (isHorizontal(P)){
       var boxEdgeX = (o.x < box.x) ? (box.x - box.w/2) : (box.x + box.w/2)
       var oInnerX = o.x + (o.x<box.x ? o.w/2 : -o.w/2)
       var lx = boxEdgeX*bias + oInnerX*obias
@@ -393,7 +399,7 @@ function renderLayout(L){
 window.renderFig = function(fig){ return new Promise(function(resolve){
   try {
     var P = prepare(fig)
-    var sep = (P.rankDir === 'LR') ? SEP_LR : SEP_TB
+    var sep = isHorizontal(P) ? SEP_LR : SEP_TB
     var L = layout(P, sep[0], sep[1])
     var d = detect(L)                         // 僅供回報(碰撞數/最小間隙), 不驅動任何放大
     var info = renderLayout(L)
@@ -447,8 +453,8 @@ export async function genSvg(data, opt = {}) {
         const logicflowCss = await cdnFetchText('logicflow-css')
         const inject = `<style>${logicflowCss}\n* { font-family: ${FONT}; }</style>`
             + `<rect x="0" y="0" width="${res.w}" height="${res.h}" fill="#fff"></rect>`
-        svg = svg.replace('<g transform', inject + '<g transform')
-        svg = svg.replace(/&nbsp;/g, '&#160;')
+        svg = svg.replace('<g transform', () => inject + '<g transform') // 以函數回傳: 字串取代式會解讀 CSS 內之 $& 等
+        svg = withHtmlNs(svg).replace(/&nbsp;/g, '&#160;')
         return svg
     })
 }

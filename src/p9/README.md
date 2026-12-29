@@ -20,7 +20,7 @@
    - `kind` 直接取自 `n.cls`（cls 即為色票 key，如 `blue`、`diamond`、`blueG`）；與 `Object.prototype` 成員同名之 id 先改名（`common/safeIds.mjs`）。
    - 若節點有 `n.group`，則輸出 `parent: n.group`，作為 dagre compound 的子→容器歸屬。
    - 標籤**不預折**，原樣傳入 `label`；折行完全交由 `page9.html` 的 `measure`/`Label` 以 `max-width` + `overflow-wrap:break-word` 於量測與渲染 div 內自然斷行（中文於字間斷行、英數 token 於空白/標點斷，不會攔腰斷字）。
-   - 群組容器（`kind` 結尾為 `G`/`G2`）由 `page9.html` 內 `layoutDagreCompound` 之 `isGrp = n => /G2?$/.test(n.kind || '')` 判斷，非於 `translate()` 階段標記。
+   - 群組容器由 `page9.html` 內 `layoutDagreCompound` 依「有節點以其為 `parent`」判斷，非於 `translate()` 階段標記；沒有成員之群組與一般節點同法放置，配色仍依 `kind`。
 
 2. **邊對映**：遍歷 `data.edges`，輸出 `{ s: e.from, t: e.to }`。
    - 若有 `e.label` 則附帶 `l: e.label`。
@@ -30,7 +30,7 @@
 
 4. **節點形狀**：
    - `kind === 'diamond'`：渲染為 `DiamondNode`，以旋轉 45° 的 div 實作菱形外框，填色 `#fcf0e2`、框色 `#c46e1a`，尺寸由對角線方框計算（見自動化機制）。
-   - `kind` 結尾為 `G` 或 `G2`：渲染為 `GroupNode`（type `grp`），淡底色加粗框，標題置頂。
+   - 有成員之群組：渲染為 `GroupNode`（type `grp`），淡底色加粗框，標題置頂。
    - 其餘：渲染為 `BoxNode`（type `box`），圓角矩形，顏色取自 `COL[kind] || COL.blue`。
 
 5. **群組容器（巢狀）**：群組本身在 dagre compound graph 中以 `g.setParent(childId, parentId)` 建立歸屬，支援巢狀（容器亦可有 `parent`）；群組尺寸不需手動指定，由 dagre cluster 自動推算子節點排版後的邊界框。

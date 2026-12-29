@@ -4,18 +4,26 @@
 //   p1~p9 為現成套件; p10 為自寫渲染器產線。ELK 的分層演算法對「巢狀容器 + 循環 + 正交路由」最強。
 //   原則: 字型全 JhengHei; 群組容器由 ELK 正確包住成員(不逃逸); 緊湊; 中文不爆框; 邊標籤白光暈不遮線。
 import launchBrowser from '../common/launchBrowser.mjs'
-import { colorOf, isGroupCls, EDGE } from '../common/palette.mjs'
+import { colorOf, EDGE } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
+import { containerIds } from '../common/containers.mjs'
+import { deriveLabel } from '../common/derive.mjs'
+import { withRootFont } from '../common/standaloneSvg.mjs'
 import { toScript } from '../common/toScript.mjs'
 import { drawPage } from '../common/drawPage.mjs'
 
 // elkjs 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 
+// 標題+項目節點之標題列文字: label 由標題與項目衍生者取標題(項目另列, 沒有標題即留白), 否則以 label 為準
+const headOf = n => n.label === deriveLabel(n.title, n.items) ? n.title ?? '' : n.label
+
 // 正規化數據 → spec(節點/群組(可巢狀)/邊)
 export function translate(data) {
     // mi=原始數據索引(容器與葉節點同一序列): 供渲染端 elk.position 保序(同層混排容器/葉節點時仍可比較)
-    const groups = data.nodes.filter(n => isGroupCls(n.cls)).map(n => { const c = colorOf(n.cls); return { id: n.id, label: n.label, parent: n.group || null, align: n.align, mi: data.nodes.indexOf(n), fill: c.fill, stroke: c.stroke, font: c.text } })
-    const nodes = data.nodes.filter(n => !isGroupCls(n.cls)).map(n => { const c = colorOf(n.cls); return { id: n.id, label: n.label, title: n.title, items: n.items, parent: n.group || null, mi: data.nodes.indexOf(n), diamond: c.shape === 'diamond', fill: c.fill, stroke: c.stroke, font: c.text } })
+    //   沒有成員之群組由 ELK 只得到一個點(無寬高, 不畫框), 改列於節點
+    const containers = containerIds(data.nodes)
+    const groups = data.nodes.filter(n => containers.has(n.id)).map(n => { const c = colorOf(n.cls); return { id: n.id, label: n.label, parent: n.group || null, align: n.align, mi: data.nodes.indexOf(n), fill: c.fill, stroke: c.stroke, font: c.text } })
+    const nodes = data.nodes.filter(n => !containers.has(n.id)).map(n => { const c = colorOf(n.cls); return { id: n.id, label: n.label, title: n.items && headOf(n), items: n.items, parent: n.group || null, mi: data.nodes.indexOf(n), diamond: c.shape === 'diamond', fill: c.fill, stroke: c.stroke, font: c.text } })
     const edges = data.edges.map((e, i) => ({ id: 'e' + i, from: e.from, to: e.to, label: e.label, dashed: e.kind === 'dashed', fromSide: e.fromSide || null, toSide: e.toSide || null }))
     // 每邊之 LCA 容器: ELK 對「宣告於某容器的邊」回傳之 section 座標相對該容器; 故把邊放到 source/target 之最近共同祖先容器, 渲染才對位(否則跑到左上)
     const parentOf = new Map(groups.concat(nodes).map(o => [o.id, o.parent]))
@@ -28,9 +36,12 @@ export function translate(data) {
     return { dir: data.dir, nodes, groups, edges }
 }
 
+// 圖內文字之字型(頁面與回傳之 SVG 共用)
+const LBL_FONT = '\'Microsoft JhengHei\',\'微軟正黑體\',sans-serif'
+
 export const PAGE_HTML = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 ${cdnScript('elkjs')}
-<style>body{margin:0;background:#fff} .lbl{font-family:'Microsoft JhengHei','微軟正黑體',sans-serif}</style>
+<style>body{margin:0;background:#fff} .lbl{font-family:${LBL_FONT}}</style>
 </head><body>
 <div id="meas" style="position:absolute;left:-99999px;top:0;font-family:'Microsoft JhengHei',sans-serif;visibility:hidden"></div>
 <div id="stage"></div>
@@ -186,7 +197,7 @@ window.renderFig = async function(spec){
     const size=new Map()
     spec.nodes.forEach(n=>{
       if(n.items && n.items.length){ // 標題+項目節點(類 UML class box): 量標題與各項目 → 框寬=最寬列+邊距, 框高=標題列+各項目列
-        const tm=measure(n.title||n.label, FS, 250), im=measureItems(n.items, FS-1)
+        const tm=measure(n.title, FS, 250), im=measureItems(n.items, FS-1)
         const headH=tm.h+12  // 標題列高(框頂到分隔線), 供分層繪製定位
         size.set(n.id,{ w:Math.max(tm.w, im.w)+30, h:headH+im.h+10, headH })  // items 區高 = 實量塊高 + 上下 padding(6+4), 與渲染一致無多餘留白
       } else { const m=measure(n.label, FS, n.diamond?150:MAXW); if(n.diamond){ const d=Math.round(Math.max(m.w,m.h)*1.5+34); size.set(n.id,{w:d,h:d}) } else size.set(n.id,{w:m.w+24,h:m.h+16}) }
@@ -405,7 +416,7 @@ window.renderFig = async function(spec){
         svg+='<path d="M '+(o.x+r)+' '+o.y+' H '+(o.x+o.w-r)+' A '+r+' '+r+' 0 0 1 '+(o.x+o.w)+' '+(o.y+r)+' V '+sep+' H '+o.x+' V '+(o.y+r)+' A '+r+' '+r+' 0 0 1 '+(o.x+r)+' '+o.y+' Z" fill="'+mix(n.fill,n.stroke,0.16)+'"/>'  // 2 標題背景(上圓角下平)
         svg+='<rect x="'+o.x+'" y="'+o.y+'" width="'+o.w+'" height="'+o.h+'" rx="'+r+'" fill="none" stroke="'+n.stroke+'" stroke-width="1.6"/>'  // 3 框線(頂層)
         svg+='<line x1="'+o.x+'" y1="'+sep+'" x2="'+(o.x+o.w)+'" y2="'+sep+'" stroke="'+n.stroke+'" stroke-width="1"/>'  // 4 分隔線
-        svg+='<foreignObject x="'+o.x+'" y="'+o.y+'" width="'+o.w+'" height="'+headH+'"><div xmlns="http://www.w3.org/1999/xhtml" class="lbl" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:bold;font-size:'+FS+'px;color:'+n.font+'"><div style="width:100%;min-width:0;white-space:pre-line;overflow-wrap:break-word;word-break:normal">'+esc(n.title||n.label)+'</div></div></foreignObject>'  // 5 標題文字
+        svg+='<foreignObject x="'+o.x+'" y="'+o.y+'" width="'+o.w+'" height="'+headH+'"><div xmlns="http://www.w3.org/1999/xhtml" class="lbl" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:bold;font-size:'+FS+'px;color:'+n.font+'"><div style="width:100%;min-width:0;white-space:pre-line;overflow-wrap:break-word;word-break:normal">'+esc(n.title)+'</div></div></foreignObject>'  // 5 標題文字
         svg+='<foreignObject x="'+o.x+'" y="'+sep+'" width="'+o.w+'" height="'+(o.h-headH)+'"><div xmlns="http://www.w3.org/1999/xhtml" class="lbl" style="font-size:'+(FS-1)+'px;line-height:1.55;padding:6px 9px 4px;text-align:left;color:'+n.font+'">'+lis+'</div></foreignObject>'  // 6 items文字
       } else if(n.diamond){ const cx=o.x+o.w/2, cy=o.y+o.h/2
         svg+='<polygon points="'+cx+','+o.y+' '+(o.x+o.w)+','+cy+' '+cx+','+(o.y+o.h)+' '+o.x+','+cy+'" fill="'+n.fill+'" stroke="'+n.stroke+'" stroke-width="1.8"/>'
@@ -455,6 +466,8 @@ export async function genPng(data, opt = {}) {
 }
 
 // 單張渲染 → SVG 字串(本產線自組之 SVG; &nbsp; 正規化為 &#160; 使其為合法 standalone SVG)
+//   字型宣告在頁首樣式, 不在 #stage 內, 故另寫到根元素
 export async function genSvg(data, opt = {}) {
-    return await renderFigPage(data, async (page) => (await page.evaluate(() => document.getElementById('stage').innerHTML)).replace(/&nbsp;/g, '&#160;').trim())
+    const svg = await renderFigPage(data, (page) => page.evaluate(() => document.getElementById('stage').innerHTML))
+    return withRootFont(svg.replace(/&nbsp;/g, '&#160;').trim(), LBL_FONT)
 }

@@ -12,7 +12,8 @@ p1~p9 為現成繪圖套件;**p10 是唯一「自寫 SVG 渲染器」產線**:�
 
 `translate(data)` 把標準數據轉成 ELK 圖 + 渲染:
 - **節點**:量測標籤(`#meas` 隱形 div)得寬高 → ELK node width/height;`diamond` 類別畫 polygon 菱形(尺寸放大以內含標籤),其餘畫圓角 rect;色彩依 `colorOf(cls)`。
-- **群組/巢狀容器**:群組為 ELK 的 child node、其成員為該 node 的 `children`(支援多層巢狀);`elk.padding` 上方留標題空間;`hierarchyHandling:INCLUDE_CHILDREN` 確保**跨容器邊不會把成員拉出容器**。渲染時容器 rect 墊底(深度小先畫)+ 標題置頂粗體。
+- **群組/巢狀容器**:群組為 ELK 的 child node、其成員為該 node 的 `children`(支援多層巢狀);`elk.padding` 上方留標題空間;`hierarchyHandling:INCLUDE_CHILDREN` 確保**跨容器邊不會把成員拉出容器**。渲染時容器 rect 墊底(深度小先畫)+ 標題置頂粗體。沒有成員之群組以一般節點畫(群組配色),ELK 對空容器不給寬高。
+- **標題與項目節點**:有 `items` 者畫成標題列加項目;標題列之文字為 `label`,未給 `label` 時取 `title`(皆無則留白)。量測與繪出取同一文字。
 - **邊**:依 source/target 之最近共同祖先容器(LCA)宣告(無共同容器則掛於 root)——ELK 對「宣告於某容器的邊」回傳之 section 座標相對該容器,故渲染時需對位;ELK 以 `edgeRouting:ORTHOGONAL` 算**正交直角路由**,輸出 sections 轉折點 → 本產線繪 polyline + 自繪三角箭頭。座標依邊所在容器之絕對位移還原。
 - **流向**:`dir` → ELK `elk.direction`(TB→DOWN、LR→RIGHT)。
 - **節點順序與循環(回邊)**:數據之 `nodes` 順序即語義順序。不含循環之圖以位置提示(`elk.position`)令同層節點依序排列。含循環之圖,根層改以 `elk.layered.cycleBreaking.strategy=MODEL_ORDER` 斷環,ELK 依「子項交給它的順序」判定回邊,故根層之容器與葉節點依 `nodes` 順序混排(容器以其群組節點在 `nodes` 之位置),根層上序在後者指向序在前者之邊(不論是否在環上)為回邊。只重排根層:model order 只給根層之直接子項,巢狀容器維持原順序(群組在前、葉節點在後)。

@@ -6,6 +6,7 @@ import { PALETTE } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
 import { toScript } from '../common/toScript.mjs'
 import { safeIds } from '../common/safeIds.mjs'
+import { withHtmlNs } from '../common/standaloneSvg.mjs'
 import { drawPage } from '../common/drawPage.mjs'
 
 // @joint/core + dagre 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
@@ -46,16 +47,17 @@ function measure(text, fs){ __cx.font = fs + 'px ' + FONT; return __cx.measureTe
 // 依字寬自動換行(回傳 lines 陣列 + 最大寬)
 //   label 內 \\n 為強制換行: 先依 \\n 切段、各段再逐字寬斷行——渲染端以 join('\\n') 交給 JointJS,
 //   若量測不切 \\n 會令實際行數多於估算行數, 框高低估、文字上下溢出框
+//   逐字以字素為單位(表情符號之組合、附加符號、旗幟由多個碼位組成, 拆開會變成另外的字)
+var __graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 function wrapText(text, fs, maxW){
   var lines = []
   String(text).split('\\n').forEach(function(seg){
     var cur = ''
-    for (var i = 0; i < seg.length; i++){
-      var ch = seg[i]
+    Array.from(__graphemes.segment(seg), function(x){ return x.segment }).forEach(function(ch){
       var test = cur + ch
       if (measure(test, fs) > maxW && cur !== ''){ lines.push(cur); cur = ch }
       else cur = test
-    }
+    })
     lines.push(cur)   // 空段亦保留(連續 \\n 表空行)
   })
   if (lines.length === 1 && lines[0] === '') lines = []   // 空字串輸入維持原行為(零行)
@@ -81,6 +83,7 @@ function renderFig(els, rankDir, sep){
 
       // 量測 leaf 節點尺寸(含換行)
       var maxLeafW = 480
+      var MINW = 90   // 節點最小寬, 亦為群組內容區之最小寬(沒有成員之群組無內容可撐寬, 標題會逐字斷行)
       var sizing = new Map()
       leaves.forEach(function(nn){
         var st = CLS[nn.cls] || CLS.blue
@@ -90,7 +93,7 @@ function renderFig(els, rankDir, sep){
           var tw = wr.w + 24, th = wr.lines.length * (FS + 6) + 16
           w = Math.max(tw * 1.9, 130); h = Math.max(th * 1.9, 90)
         } else {
-          w = Math.max(wr.w + 34, 90); h = wr.lines.length * (FS + 7) + 24
+          w = Math.max(wr.w + 34, MINW); h = wr.lines.length * (FS + 7) + 24
         }
         sizing.set(nn.id, { w: Math.round(w), h: Math.round(h), lines: wr.lines })
       })
@@ -152,7 +155,7 @@ function renderFig(els, rankDir, sep){
         })
         var cw = (maxX - minX), ch = (maxY - minY)
         if (containerId !== null){
-          cw += GPAD * 2
+          cw = Math.max(cw, MINW) + GPAD * 2
           // 標題依群組內寬換行，動態決定標題列高度
           var gp = grpById.get(containerId)
           var twr = wrapText(gp.label, FSG, cw - GPAD * 2)
@@ -405,6 +408,7 @@ export async function genPng(data, opt = {}) {
 //        (100% 依賴 #paper 容器之 inline width/height, 脫離容器後無父層可依附)
 //     3. 移除 position:absolute;inset:0(同上, 依賴容器定位, standalone 時會撐滿最近定位祖先/viewport)
 //   svg 內已含 JointJS 自身注入之 <style>(non-scaling-stroke), outerHTML 序列化時隨之保留, 無需另行處理。
+//     4. 群組標題(TextBlock 之 foreignObject)補命名空間(見 common/standaloneSvg.mjs)
 //   &nbsp; 正規化為 &#160; 使其為合法 XML。
 export async function genSvg(data, opt = {}) {
     return await renderFigPage(data, async (page, res) => {
@@ -417,6 +421,6 @@ export async function genSvg(data, opt = {}) {
             a = a.replace(/position:\s*absolute;\s*inset:\s*[^;]*;\s*/, '')
             return `<svg${a}>`
         })
-        return outer.replace(/&nbsp;/g, '&#160;').trim()
+        return withHtmlNs(outer).replace(/&nbsp;/g, '&#160;').trim()
     })
 }

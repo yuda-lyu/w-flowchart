@@ -1,9 +1,10 @@
 // 有效輸入交給引擎之資料(規則帳本規則 9)與 src/common 各函數之行為。以假瀏覽器記錄資料, 不起真瀏覽器(渲染結果由 pN／api-adv 測試把關)
 //   golden/engineCalls.json 之值: rich／vertical／reverse 之資料與改前碼 translate 之差異僅限定案行為(空標籤、原型鏈 id 改名、p3 與 p10 之 BT/RL 改 TB、數字轉字串);
-//   special 之值為各引擎跳脫表(規則 8)之結果
+//   rich 另含沒有成員之群組(p2、p6、p10 以節點承載)與不在色票之 cls(p3 另宣告樣式); special 之值為各引擎跳脫表(規則 8)之結果
 import assert from 'assert'
 import fs from 'fs'
 import vm from 'vm'
+import { spawnSync } from 'child_process'
 import cloneDeep from 'lodash-es/cloneDeep.js'
 import { cdn, installCdn } from './tools/cdn.mjs'
 import { captureCalls, OUTPUTS } from './tools/engineCalls.mjs'
@@ -14,6 +15,9 @@ import { createQid } from '../src/common/qid.mjs'
 import { toScript } from '../src/common/toScript.mjs'
 import { mermaidText } from '../src/common/mermaidText.mjs'
 import { deriveLabel } from '../src/common/derive.mjs'
+import { containerIds } from '../src/common/containers.mjs'
+import { freeChar } from '../src/common/freeChar.mjs'
+import { withHtmlNs, withRootFont } from '../src/common/standaloneSvg.mjs'
 import { colorOf, isGroupCls, PALETTE, EDGE, FONT } from '../src/common/palette.mjs'
 import { cdnUrl } from '../src/common/cdn.mjs'
 
@@ -32,12 +36,14 @@ function assertScriptsParse(html) {
     return blocks.length
 }
 
+const P10_FONT = '\'Microsoft JhengHei\',\'微軟正黑體\',sans-serif'
+
 // 各產線頁面必須帶到之共用常數(寫法同 toScript)
 const EMBEDDED = {
     p2: [toScript(cdnUrl('mermaid11-esm')), toScript(cdnUrl('layout-elk-esm'))],
-    p3: [`HALO_COLOR = ${toScript(EDGE.haloColor)}, HALO_W = ${toScript(EDGE.haloWidth)}`],
+    p3: [`HALO_COLOR = ${toScript(EDGE.haloColor)}, HALO_W = ${toScript(EDGE.haloWidth)}`, `font-family:${FONT}">`],
     p8: [`var PAL = `, `var EDGE = ${toScript(EDGE)}`, `var FONT = ${toScript(`14px ${FONT}`)}`, `var FONT_FAMILY = ${toScript(FONT)}`],
-    p10: [`EDGE_LINE = ${toScript(EDGE.line)}, EDGE_TEXT = ${toScript(EDGE.text)}, HALO = ${toScript(EDGE.haloColor)}`],
+    p10: [`EDGE_LINE = ${toScript(EDGE.line)}, EDGE_TEXT = ${toScript(EDGE.text)}, HALO = ${toScript(EDGE.haloColor)}`, `.lbl{font-family:${P10_FONT}}`],
 }
 
 describe('src/common 之行為', function() {
@@ -137,10 +143,35 @@ describe('src/common 之行為', function() {
         assert.strictEqual(createQid()('a-b'), 'n_a_b')
     })
 
-    it('deriveLabel: 標題 (項1/項2); 無項目者只有標題', function() {
+    it('deriveLabel: 標題 (項1/項2); 無項目者只有標題; 無標題者只列項目, 不帶括號', function() {
         assert.strictEqual(deriveLabel('T', ['a', 'b']), 'T (a/b)')
         assert.strictEqual(deriveLabel('T', []), 'T')
         assert.strictEqual(deriveLabel('T'), 'T')
+        assert.strictEqual(deriveLabel(undefined, ['a', 'b']), 'a/b')
+        assert.strictEqual(deriveLabel('', ['a']), 'a')
+        assert.strictEqual(deriveLabel(undefined, undefined), '')
+    })
+
+    it('containerIds: 只含有成員之群組(含成員為群組者)', function() {
+        const ids = containerIds([N('p', { cls: 'blueG' }), N('g', { cls: 'blueG', group: 'p' }), N('h', { cls: 'blueG' }), N('m', { group: 'h' }), N('a')])
+        assert.deepStrictEqual([...ids], ['p', 'h'])
+    })
+
+    it('freeChar: 取第一個不在文字內之私用區字元', function() {
+        assert.strictEqual(freeChar('一般文字|'), '\u{E000}')
+        assert.strictEqual(freeChar('\u{E000}x\u{E001}\u{E003}'), '\u{E002}')
+    })
+
+    it('withHtmlNs: 只對 foreignObject 內沒有命名空間之 div 補上, 其餘不動', function() {
+        const NS = 'xmlns="http://www.w3.org/1999/xhtml"'
+        assert.strictEqual(withHtmlNs('<foreignObject x="1"><div class="a"><div>t</div></div></foreignObject><foreignObject><div>u</div></foreignObject>'),
+            `<foreignObject x="1"><div ${NS} class="a"><div>t</div></div></foreignObject><foreignObject><div ${NS}>u</div></foreignObject>`)
+        const has = `<foreignObject><div style="a" ${NS}>t</div></foreignObject><text>div</text>`
+        assert.strictEqual(withHtmlNs(has), has)
+    })
+
+    it('withRootFont: 只寫到根元素', function() {
+        assert.strictEqual(withRootFont('<svg width="1"><svg/></svg>', FONT), `<svg font-family="${FONT}" width="1"><svg/></svg>`)
     })
 
     it('colorOf／isGroupCls: 只查色票自身之鍵; G／G2 結尾者為群組', function() {
@@ -207,12 +238,62 @@ describe('交給引擎之資料(假瀏覽器, 規則帳本規則 9)', function()
         }
     })
 
-    it('[p6] SVG 版以佔位字傳直線字元, 回傳前換回 |(g-svg 之跳脫缺陷)', async function() {
-        const PIPE = String.fromCharCode(0xE002)
-        const { args, out } = await captureCalls({ nodes: [{ id: 'a', label: 'x|y' }], edges: [] }, 'p6', 'svg', { svg: `<svg><text>x${PIPE}y${PIPE}</text></svg>` })
-        assert.ok(!JSON.stringify(args).includes('x|y'), '頁面不應收到 |')
-        assert.ok(JSON.stringify(args).includes(`x${PIPE}y`))
-        assert.strictEqual(String(out), '<svg><text>x|y|</text></svg>', '回傳之 SVG 換回 |')
+    it('[p6] SVG 版以佔位字傳直線字元, 回傳前換回 |(g-svg 之跳脫缺陷); 佔位字取輸入中沒有之字元, 原有之私用區字元照原文', async function() {
+        // [節點標籤, 邊標籤, 應取之佔位字]: 節點 id、節點標籤與邊標籤內之字元都要避開
+        const [E0, E1, E2, E3] = [0xE000, 0xE001, 0xE002, 0xE003].map((c) => String.fromCharCode(c))
+        for (const [id, label, edge, pipe] of [['a', 'x|y', 'k', E0], ['a', `x|y${E0}`, `k${E1}`, E2], [`a${E2}`, `x|y${E0}`, `k${E1}`, E3]]) {
+            const input = { nodes: [{ id, label }], edges: [{ from: id, to: id, label: edge }] }
+            const { args, out } = await captureCalls(input, 'p6', 'svg', { svg: `<svg><text>x${pipe}y${pipe}${E2 === pipe ? '' : E2}</text></svg>` })
+            assert.ok(!JSON.stringify(args).includes('x|y'), '頁面不應收到 |')
+            assert.ok(JSON.stringify(args).includes(`x${pipe}y`), JSON.stringify([id, label, edge]))
+            assert.strictEqual(String(out), `<svg><text>x|y|${E2 === pipe ? '' : E2}</text></svg>`, '回傳之 SVG 只換回佔位字')
+        }
+    })
+
+    it('[p2] 子群組方向與外層主軸垂直: 外層直向(TB、BT)者內層 LR, 外層橫向(LR、RL)者內層 TB', async function() {
+        for (const [dir, inner] of [['TB', 'LR'], ['BT', 'LR'], ['LR', 'TB'], ['RL', 'TB']]) {
+            const { args } = await captureCalls({ dir, nodes: [{ id: 'g', label: 'g', cls: 'blueG' }, { id: 'a', label: 'a', group: 'g' }], edges: [] }, 'p2', 'svg')
+            const [code] = args[0]
+            assert.match(code, new RegExp(`flowchart ${dir}\\n`))
+            assert.deepStrictEqual(code.match(/direction \w+/g), [`direction ${inner}`], dir)
+        }
+    })
+
+    it('[p3] 不在色票之 cls 亦有樣式指令, 顏色同預設配色; 色票內者之指令不因此增減', async function() {
+        const directives = async (...cls) => {
+            const { args } = await captureCalls({ nodes: cls.map((c, i) => ({ id: `n${i}`, label: `n${i}`, cls: c })), edges: [] }, 'p3', 'svg')
+            return args.find((v) => typeof v === 'string').match(/^#\.\w+: fill=.*$/gm)
+        }
+        const base = await directives('blue')
+        assert.strictEqual(base.length, Object.keys(PALETTE).length - 1, 'diamond 用內建菱形, 不另宣告')
+        const more = (await directives('nope', 'nopeG', 'nopeG2', 'nope')).filter((s) => !base.includes(s))
+        const look = `fill=${PALETTE.blue.fill} stroke=${PALETTE.blue.stroke}`
+        assert.deepStrictEqual(more.map((s) => s.replace(/^#\.\w+: /, '')), [look, look, look])
+        assert.strictEqual(new Set(more).size, 3, '三種類別各自宣告')
+        assert.deepStrictEqual((await directives('nope')).slice(0, base.length), base)
+    })
+
+    it('[p6] 邊之端點為群組者改接其第一個葉節點; 只含空群組之群組接到該空群組, 空群組以節點承載', async function() {
+        const G = (id, group) => ({ id, label: id, cls: 'blueG', group })
+        const input = { nodes: [G('p'), G('q', 'p'), G('r', 'q'), { id: 'a', label: 'a' }, G('s'), { id: 'b', label: 'b', group: 's' }], edges: [{ from: 'a', to: 'p' }, { from: 's', to: 'q' }, { from: 'r', to: 's' }] }
+        const { args } = await captureCalls(input, 'p6', 'svg')
+        const { nodes, combos, edges } = args[0][0]
+        assert.deepStrictEqual(nodes.map((n) => n.id), ['r', 'a', 'b'])
+        assert.deepStrictEqual(combos.map((c) => c.id), ['p', 'q', 's'])
+        assert.deepStrictEqual(edges.map((e) => [e.source, e.target]), [['a', 'r'], ['b', 'r'], ['r', 'b']])
+    })
+
+    it('[p10] 標題列: 由標題與項目衍生 label 者取標題(沒有標題即留白), 使用端另給 label 者以 label 為準', async function() {
+        const nodes = [
+            { id: 'a', title: '標題', items: ['一', '二'] },
+            { id: 'b', title: '標題', label: '標籤', items: ['一'] },
+            { id: 'c', label: '標籤', items: ['一'] },
+            { id: 'd', items: ['一', '二'] },
+            { id: 'e', title: '標題', label: '', items: ['一'] },
+            { id: 'f', title: '標題', label: '標籤' },
+        ]
+        const { args } = await captureCalls({ nodes, edges: [] }, 'p10', 'svg')
+        assert.deepStrictEqual(args[0].nodes.map((n) => [n.items ? n.title : null, n.label]), [['標題', '標題 (一/二)'], ['標籤', '標籤'], ['標籤', '標籤'], ['', '一/二'], ['', ''], [null, '標籤']])
     })
 
     // 頁內函式以假 window 執行一次, 觀察它對頁面做了什麼
@@ -250,6 +331,29 @@ describe('交給引擎之資料(假瀏覽器, 規則帳本規則 9)', function()
         })
     }
 
+    for (const [mode, font] of [['p3', FONT], ['p10', P10_FONT]]) {
+        it(`[${mode}] SVG 版回傳獨立可剖析之 XML: 根元素帶字型, &nbsp; 改 &#160;, 去頭尾空白`, async function() {
+            const svg = '  <svg width="9"><text>a&nbsp;b</text><text>c&nbsp;d</text></svg>  '
+            const { out } = await captureCalls(FIXTURES.vertical, mode, 'svg', { svg })
+            assert.strictEqual(String(out), `<svg font-family="${font}" width="9"><text>a&#160;b</text><text>c&#160;d</text></svg>`)
+        })
+    }
+
+    for (const mode of ['p7', 'p8']) {
+        it(`[${mode}] SVG 版回傳獨立可剖析之 XML: 每一處 &nbsp; 皆改 &#160;`, async function() {
+            const svg = '<svg width="100%" height="100%"><g transform="x"><text>a&nbsp;b</text><text>c&nbsp;d</text></g></svg>'
+            const { out } = await captureCalls(FIXTURES.vertical, mode, 'svg', { svg })
+            const s = String(out)
+            assert.ok(s.endsWith('<g transform="x"><text>a&#160;b</text><text>c&#160;d</text></g></svg>'), s.slice(-120))
+        })
+    }
+
+    it('[p10] 群組之 align 交給頁面, 未給者不帶', async function() {
+        const nodes = [{ id: 'g', label: 'G', cls: 'blueG', align: 'center' }, { id: 'h', label: 'H', cls: 'blueG' }, { id: 'a', label: 'A', group: 'g' }, { id: 'b', label: 'B', group: 'h' }]
+        const { args } = await captureCalls({ nodes, edges: [] }, 'p10', 'svg')
+        assert.deepStrictEqual(args[0].groups.map((g) => [g.id, g.align]), [['g', 'center'], ['h', undefined]])
+    })
+
     it('[p3] 佔位字對照表交給頁面(window.__literals)', async function() {
         const { fns } = await captureCalls({ nodes: [{ id: 'a', label: 'x[y]' }], edges: [] }, 'p3', 'svg')
         const win = {}
@@ -264,6 +368,23 @@ describe('交給引擎之資料(假瀏覽器, 規則帳本規則 9)', function()
         assert.strictEqual(await run(bare), bare.replace('>', `>${style}`))
         const styled = '<svg xmlns="http://www.w3.org/2000/svg"><style>text{font-family:A}</style></svg>'
         assert.strictEqual(await run(styled), styled)
+    })
+
+    it('[p8] SVG 內嵌之樣式表逐字相同(內容含 $&、$`、$$ 等取代寫法者亦然)', function() {
+        // 另起行程: 樣式表只取一次並留在模組內, 同行程之其他測試可能已取過
+        const css = '.a::after{content:"$& $` $\' $$ $1"}'
+        const url = (p) => JSON.stringify(new URL(p, import.meta.url).href)
+        const r = spawnSync(process.execPath, ['--input-type=module'], {
+            windowsHide: true,
+            encoding: 'utf8',
+            input: `import { captureCalls } from ${url('./tools/engineCalls.mjs')}
+                globalThis.fetch = async () => new Response(${JSON.stringify(css)})
+                const { out } = await captureCalls({ nodes: [{ id: 'a', label: 'a' }], edges: [] }, 'p8', 'svg')
+                process.stdout.write(out, () => process.exit(0))`,
+        })
+        assert.strictEqual(r.status, 0, r.stderr)
+        assert.strictEqual(r.stdout.match(/<style>(.*)\n/)[1], css)
+        assert.strictEqual(r.stdout.match(/<g transform/g).length, 1)
     })
 
     it('[p5] SVG: 標記與 <style> 內之 font-family 改系統中文字型, 文字節點照原樣', async function() {

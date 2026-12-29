@@ -42,7 +42,7 @@
 
 1. **dagre 排序邊**：以 `repLeaf(gid)`（取群組的第一個 leaf 子節點）建立隱形排序邊，僅用於 dagre 決定群組相對位置，不顯示。
 2. **標籤位置計算（`labelPos`）**：
-   - 一端在群組內、一端在外（跨界邊）：以 `LABEL_BIAS=0.62` 權重將標籤偏向群組框邊，遠離外部節點避免壓字；`LR` 方向對齊目標節點 y，`TB` 方向對齊目標節點 x，以分散 hub 節點多條邊的標籤。
+   - 一端在群組內、一端在外（跨界邊）：以 `LABEL_BIAS=0.62` 權重將標籤偏向群組框邊，遠離外部節點避免壓字；水平方向（`LR`、`RL`）對齊目標節點 y，垂直方向（`TB`、`BT`）對齊目標節點 x，以分散 hub 節點多條邊的標籤。
    - 兩端均在外/均在內但中點落在某群組 box 內：把標籤移至該 box 左外側（`box.x - box.w/2 - LABEL_GAP`，`LABEL_GAP=28`）。
    - 中點不在任何 box 內：交由 LogicFlow 預設位置。
 
@@ -71,7 +71,7 @@
 ### 節點尺寸量測（`sizeOf` + `wrap` + `measure`）
 
 1. `measure(text, font)`：以隱藏 `<canvas>` 的 `2d` context 量測實際字元像素寬度。
-2. `wrap(label, maxW, font)`：逐字元（`Array.from` 支援中文多位元組）斷行，超過 `maxW` 時換行。
+2. `wrap(label, maxW, font)`：逐字素（`Intl.Segmenter`）斷行，超過 `maxW` 時換行，不拆開由多個碼位組成之字。
 3. `sizeOf(label, isDiamond)`：取最寬一行加內距（`padX*2`），行數乘行高加內距（`padY*2`），套最小尺寸下限，傳回 `{ w, h, text }`（`text` 為以 `\n` 連接的斷行後字串）。
 
 ### 畫布自動裁切貼邊
@@ -80,7 +80,7 @@
 
 ### `rankDir` 自動映射
 
-`data.dir` 由各圖數據本身決定（`'TB'` 或 `'LR'`），`translate()` 直接傳入 dagre `rankdir`；`RANK_SEP` 也依 `fig.rankDir === 'LR'` 自動選用對應常數，無需逐圖設定。
+`data.dir` 由各圖數據本身決定（`'TB'`、`'BT'`、`'LR'`、`'RL'`），`translate()` 直接傳入 dagre `rankdir`；`RANK_SEP` 依主軸為水平（`LR`、`RL`，`isHorizontal()`）或垂直自動選用對應常數，無需逐圖設定。
 
 ## 已知限制 / 回退
 

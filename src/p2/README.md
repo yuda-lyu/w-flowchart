@@ -16,7 +16,7 @@
 ### 流向（dir）
 
 - 取 `data.dir`，預設 `'TB'`（Top-to-Bottom）。
-- `innerDir`（子群組內部方向）= 補方向：`dir === 'TB'` → `innerDir = 'LR'`；`dir === 'LR'` → `innerDir = 'TB'`。
+- `innerDir`（子群組內部方向）= 補方向：`dir` 為 `TB`、`BT` → `innerDir = 'LR'`；`dir` 為 `LR`、`RL` → `innerDir = 'TB'`。
 
 ### 節點形狀
 
@@ -27,7 +27,7 @@
 ### 群組容器（subgraph）
 
 - 判斷依據：`isGroupCls(nd.cls)`，即 cls 以 `G` 或 `G2` 結尾（如 `blueG`、`greenG2`）。
-- 群組容器輸出為 `subgraph nodeId["label"]` + `direction innerDir` + 遞迴子節點 + `end`。
+- 群組容器輸出為 `subgraph nodeId["label"]` + `direction innerDir` + 遞迴子節點 + `end`；沒有成員之群組輸出為一般節點（群組配色），空的 `subgraph` 不能當邊之端點。
 - 群組成員關係由 `nd.group` 欄位指向父群組 id；無 `group` 屬性的節點為頂層節點，遞迴入口為 `topNodes`。
 - 嵌套群組：子群組本身若 `isGroupCls`，繼續遞迴展開為內層 `subgraph`，縮排隨遞迴深度加倍（每層 2 個空格）。
 

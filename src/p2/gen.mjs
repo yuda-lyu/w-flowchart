@@ -7,6 +7,7 @@ import { isGroupCls, colorOf } from '../common/palette.mjs'
 import { cdnUrl } from '../common/cdn.mjs'
 import { createQid } from '../common/qid.mjs'
 import { mermaidText } from '../common/mermaidText.mjs'
+import { containerIds } from '../common/containers.mjs'
 import { toScript } from '../common/toScript.mjs'
 import { drawPage } from '../common/drawPage.mjs'
 
@@ -19,15 +20,16 @@ const FM = `---\nconfig:\n  layout: elk\n---\n`
 // 策略:
 //   1. flowchart {dir} 開頭
 //   2. 建立 group→children 樹, 遞迴輸出 subgraph 區塊
-//   3. 子群組方向 = 補方向(dir=TB → innerDir=LR; dir=LR → innerDir=TB)
-//   4. 純葉節點(無 group, 非 isGroupCls): 直接輸出節點行
+//   3. 子群組方向 = 補方向(外層直向 TB/BT → innerDir=LR; 外層橫向 LR/RL → innerDir=TB)
+//   4. 葉節點(一般節點與沒有成員之群組): 直接輸出節點行
 //   5. diamond cls → {label} 語法; 其他 → ["label"] 語法
 //   6. edges: dashed → -.->, solid → -->; 有 label → |"label"| 插入
 //   7. classDef: 對每個出現的 cls 從 palette 取色, 統一輸出; class 行將同 cls 節點合併
 export function translate(data) {
     const { dir } = data
-    const innerDir = dir === 'TB' ? 'LR' : 'TB'
+    const innerDir = dir === 'TB' || dir === 'BT' ? 'LR' : 'TB'
     const qid = createQid()
+    const containers = containerIds(data.nodes)
 
     // 建立 group → children 映射(children 依 nodes 原序)
     const childrenOf = new Map() // groupId → [nodeId]
@@ -45,14 +47,13 @@ export function translate(data) {
 
     const lines = []
 
-    // 遞迴輸出: 若節點為群組容器(isGroupCls)→ 輸出 subgraph 區塊; 否則輸出節點行
+    // 遞迴輸出: 有成員之群組 → 輸出 subgraph 區塊; 其餘(含沒有成員之群組)輸出節點行
     function renderNode(nd, indent) {
         const sp = '  '.repeat(indent)
-        if (isGroupCls(nd.cls)) {
+        if (containers.has(nd.id)) {
             lines.push(`${sp}subgraph ${qid(nd.id)}["${mermaidText(nd.label)}"]`)
             lines.push(`${sp}  direction ${innerDir}`)
-            const kids = childrenOf.get(nd.id) || []
-            for (const cid of kids) renderNode(nodeById.get(cid), indent + 1)
+            for (const cid of childrenOf.get(nd.id)) renderNode(nodeById.get(cid), indent + 1)
             lines.push(`${sp}end`)
         } else {
             const shape = nd.cls === 'diamond'

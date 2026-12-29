@@ -14,9 +14,10 @@
 //       (比照 p10/vis 對相同限制之作法; 成員與容器共用色相已表群組), 邊端點皆以「既有節點之確切標籤」
 //       參照 → 單一連通圖、零重複節點。
 import launchBrowser from '../common/launchBrowser.mjs'
-import { PALETTE, EDGE } from '../common/palette.mjs'
+import { PALETTE, EDGE, FONT, colorOf } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
 import { toScript } from '../common/toScript.mjs'
+import { withRootFont } from '../common/standaloneSvg.mjs'
 import { drawPage } from '../common/drawPage.mjs'
 
 // nomnoml(與其相依 graphre)由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
@@ -31,10 +32,12 @@ function clsAlias(cls) {
 
 // cls → nomnoml 樣式指令行(以小寫別名宣告; 群組 cls 也加入, 供容器節點著色)
 // diamond 用 nomnoml 內建 <choice>, 不需自訂樣式
-function buildClsDirectives() {
+// 色票全部列出; 色票外者(normalize 給之 clsOther 等)出現時才加, 顏色同其他產線經 colorOf(不宣告則落入 nomnoml 之預設色)
+function buildClsDirectives(nodes) {
     const lines = []
-    for (const [cls, p] of Object.entries(PALETTE)) {
+    for (const cls of new Set([...Object.keys(PALETTE), ...nodes.map(nd => nd.cls)])) {
         if (cls === 'diamond') continue // <choice> 內建, 不加自訂
+        const p = colorOf(cls)
         lines.push(`#.${clsAlias(cls)}: fill=${p.fill} stroke=${p.stroke}`)
     }
     return lines.join('\n')
@@ -61,7 +64,7 @@ const EDGE_SYNTAX = new RegExp('[\\[\\]|;\\\\<>`\\-' + OPEN + ']')
 //   → 全圖單一連通圖、零重複節點、無 classifier 名外洩
 function translate(data) {
     const dir = data.dir === 'LR' ? 'right' : 'down'
-    const clsDirs = buildClsDirectives()
+    const clsDirs = buildClsDirectives(data.nodes)
 
     // 字型全覆蓋(全域修正): nomnoml 對「每個 <text>」內聯輸出 CSS `font:` 簡寫(預設 Helvetica),
     //   會壓過 body 的 font-family → 節點/邊標籤/<choice>/容器標題全落 Helvetica(中文僅靠瀏覽器後備)。
@@ -128,7 +131,7 @@ ${edgeDsls}`
 const setup = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 ${cdnScript('graphre')}
 ${cdnScript('nomnoml')}
-</head><body style="margin:0;background:#fff;font-family:'Microsoft JhengHei',sans-serif">
+</head><body style="margin:0;background:#fff;font-family:${FONT}">
 <div id="box" style="display:inline-block;padding:20px"></div>
 <script>
 var HALO_COLOR = ${toScript(EDGE.haloColor)}, HALO_W = ${toScript(EDGE.haloWidth)}
@@ -234,6 +237,8 @@ export async function genPng(data, opt = {}) {
 }
 
 // 單張渲染 → SVG 字串(#box 內後處理完成之 SVG; &nbsp; 正規化為 &#160; 使其為合法 standalone SVG)
+//   邊標籤之 <text> 不帶字型(頁面內由 body 繼承), 故另寫到根元素
 export async function genSvg(data, opt = {}) {
-    return await renderFigPage(data, async (page) => (await page.evaluate(() => document.getElementById('box').innerHTML)).replace(/&nbsp;/g, '&#160;').trim())
+    const svg = await renderFigPage(data, (page) => page.evaluate(() => document.getElementById('box').innerHTML))
+    return withRootFont(svg.replace(/&nbsp;/g, '&#160;').trim(), FONT)
 }
