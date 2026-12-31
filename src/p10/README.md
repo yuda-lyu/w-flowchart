@@ -16,6 +16,7 @@ p1~p9 為現成繪圖套件;**p10 是唯一「自寫 SVG 渲染器」產線**:�
 - **標題與項目節點**:有 `items` 者畫成標題列加項目;標題列之文字為 `label`,未給 `label` 時取 `title`(皆無則留白)。量測與繪出取同一文字。
 - **邊**:依 source/target 之最近共同祖先容器(LCA)宣告(無共同容器則掛於 root)——ELK 對「宣告於某容器的邊」回傳之 section 座標相對該容器,故渲染時需對位;ELK 以 `edgeRouting:ORTHOGONAL` 算**正交直角路由**,輸出 sections 轉折點 → 本產線繪 polyline + 自繪三角箭頭。座標依邊所在容器之絕對位移還原。
 - **流向**:`dir` → ELK `elk.direction`(TB→DOWN、LR→RIGHT)。
+- **成員之對齊(選填)**:有成員之群組節點可加 `align`(`'top'`、`'center'`、`'bottom'`,未給或其他值為 `'top'`),轉為其直屬成員(容器除外)之 ELK `elk.alignment`:`dir` 為 TB 時為同列成員之垂直對齊;LR 時只有 `'center'` 有作用,使同欄成員水平置中。
 - **節點順序與循環(回邊)**:數據之 `nodes` 順序即語義順序。不含循環之圖以位置提示(`elk.position`)令同層節點依序排列。含循環之圖,根層改以 `elk.layered.cycleBreaking.strategy=MODEL_ORDER` 斷環,ELK 依「子項交給它的順序」判定回邊,故根層之容器與葉節點依 `nodes` 順序混排(容器以其群組節點在 `nodes` 之位置),根層上序在後者指向序在前者之邊(不論是否在環上)為回邊。只重排根層:model order 只給根層之直接子項,巢狀容器維持原順序(群組在前、葉節點在後)。
 - **邊進出方位指定(選填)**:edge 可加 `fromSide` / `toSide`(值 `'L' | 'R' | 'T' | 'B'`)指定該邊自端點節點的哪一側出/入,轉為 ELK port(`portConstraints:FIXED_SIDE` + `elk.port.side`)實現;典型用途為流程圖慣例之判斷菱形「否/退回」自左(右)側出,使進入邊保有頂部頂點。僅對葉節點端點生效(群組端點忽略側值);未指定之邊與圖行為完全不變。菱形貼齊規則(共進共出)以幾何判側,與 port 路由自動相容(指定側之出邊仍 snap 至該側頂點)。
 

@@ -4,7 +4,7 @@
 //   間距(nodesep/ranksep)由「碰撞偵測自適應」迴圈決定: 渲染→量測節點/群組/邊標籤 bbox→偵測重疊→由小到大掃描間距取首個零碰撞(且留可見間隙)。
 //   邊標籤(全域修正 A): 背景透明(不遮轉折線) + 文字加白色光暈(SVG paint-order:stroke + stroke=白 stroke-width≈3.5)。
 import launchBrowser from '../common/launchBrowser.mjs'
-import { PALETTE, EDGE, FONT, colorOf } from '../common/palette.mjs'
+import { PALETTE, EDGE, FONT } from '../common/palette.mjs'
 import { cdnScript, cdnStyle, cdnFetchText } from '../common/cdn.mjs'
 import { toScript } from '../common/toScript.mjs'
 import { safeIds } from '../common/safeIds.mjs'
@@ -157,16 +157,20 @@ function layout(P, nodeSep, rankSep){
     g.setNode(nd.id, { width: nd._w, height: nd._h })
     if (nd.parent) g.setParent(nd.id, nd.parent)
   })
+  // 群組之代表節點(dagre 不接受以群組為邊之端點): 取第一個直屬節點; 只含子群組者往第一個子群組逐層找
+  //   groupIds 皆有成員且不成環, 必到; 沒有成員之群組不在 groupIds, 視同節點
   function repLeaf(gid){
-    var c = nodes.filter(function(x){ return x.parent === gid && !groupIds.has(x.id) })
-    return c.length ? c[0].id : null
+    for (;;){
+      var kids = nodes.filter(function(x){ return x.parent === gid })
+      var leaf = kids.find(function(x){ return !groupIds.has(x.id) })
+      if (leaf) return leaf.id
+      gid = kids[0].id
+    }
   }
   edges.forEach(function(ed){
-    var sG = groupIds.has(ed.source), tG = groupIds.has(ed.target)
-    if (!sG && !tG){ g.setEdge(ed.source, ed.target); return }
-    var s = sG ? repLeaf(ed.source) : ed.source
-    var t = tG ? repLeaf(ed.target) : ed.target
-    if (s && t) g.setEdge(s, t)
+    var s = groupIds.has(ed.source) ? repLeaf(ed.source) : ed.source
+    var t = groupIds.has(ed.target) ? repLeaf(ed.target) : ed.target
+    g.setEdge(s, t)
   })
   dagre.layout(g)
 

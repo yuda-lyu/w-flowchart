@@ -194,22 +194,26 @@ describe('產圖失敗之訊息: 各產線(R-FC-FAIL-01、R-FC-FAIL-02)', functi
         })
     }
 
-    // 頁內繪圖函式回報失敗, 其間繪圖庫另寫了 console.error
-    const reporting = (names) => (ctx) => {
-        const bad = async () => {
-            ctx.console.error('引擎之錯誤說明\n    at draw (lib.js:1:2)')
-            return { ok: false, err: 'Error: 版面計算失敗\n    at layout (lib.js:3:4)' }
-        }
-        for (const k of ['renderFig', 'renderFigSvg', 'renderAndDetect', 'snap', 'snapSvg']) ctx[k] = names.includes(k) ? bad : async () => ({ ok: true })
+    // 頁內已就緒, names 所列之函式改為 fn, 其餘成功
+    const DRAWS = ['renderFig', 'renderFigSvg', 'renderAndDetect']
+    const SNAPS = ['snap', 'snapSvg']
+    const stubbed = (names, fn) => (ctx) => {
+        for (const k of [...DRAWS, ...SNAPS]) ctx[k] = names.includes(k) ? () => fn(ctx) : async () => ({ ok: true })
         ctx.__ready = ctx.__readySvg = true
         ctx.document.title = 'READY'
         return null
     }
+
+    // 頁內繪圖函式回報失敗, 其間繪圖庫另寫了 console.error
+    const reporting = (names) => stubbed(names, async (ctx) => {
+        ctx.console.error('引擎之錯誤說明\n    at draw (lib.js:1:2)')
+        return { ok: false, err: 'Error: 版面計算失敗\n    at layout (lib.js:3:4)' }
+    })
     const EXPECT = 'render failed: Error: 版面計算失敗 | 引擎之錯誤說明'
 
     for (const [mode, output] of SITES.filter(([m]) => m !== 'p1' && m !== 'p2')) {
         it(`R-FC-FAIL-02 ${mode} ${output}: 頁內繪圖失敗時, 訊息為其原因與頁面之錯誤, 各取第一行`, async function() {
-            const { closed, message } = await failOf(reporting(['renderFig', 'renderFigSvg', 'renderAndDetect']), mode, output)
+            const { closed, message } = await failOf(reporting(DRAWS), mode, output)
             assert.equal(message, `${mode} ${EXPECT}`)
             assert.equal(closed, 1)
         })
@@ -217,8 +221,41 @@ describe('產圖失敗之訊息: 各產線(R-FC-FAIL-01、R-FC-FAIL-02)', functi
 
     for (const output of ['png', 'svg']) {
         it(`R-FC-FAIL-02 p6 ${output}: 擷取畫面失敗時同上`, async function() {
-            const { message } = await failOf(reporting(['snap', 'snapSvg']), 'p6', output)
+            const { message } = await failOf(reporting(SNAPS), 'p6', output)
             assert.equal(message, `p6 ${EXPECT}`)
+        })
+    }
+
+    // 頁內函式不返回: 整張圖之上限 10 分鐘改以 30 毫秒到期, 其餘計時器照舊
+    const hanging = async (names, mode, output) => {
+        const kept = globalThis.setTimeout
+        let whole = 0
+        globalThis.setTimeout = (fn, ms, ...a) => {
+            if (ms !== 600000) return kept(fn, ms, ...a)
+            whole++
+            return kept(fn, 30, ...a)
+        }
+        try {
+            return { ...await failOf(stubbed(names, () => new Promise(() => {})), mode, output), whole }
+        }
+        finally {
+            globalThis.setTimeout = kept
+        }
+    }
+
+    for (const [mode, output] of SITES) {
+        it(`R-FC-FAIL-06 ${mode} ${output}: 頁內繪圖函式不返回時, 於上限以固定訊息結束並關閉瀏覽器`, async function() {
+            const { closed, message, whole } = await hanging(DRAWS, mode, output)
+            const ms = mode === 'p1' ? 30000 : 600000 // p1 不等繪圖函式返回, 以等候完成之上限為準; 其餘為整張圖之上限
+            assert.equal(message, `${mode} render failed: Timeout ${ms}ms exceeded.`)
+            assert.deepEqual([closed, whole], [1, 1], '瀏覽器應關閉一次, 整張圖只設一個上限')
+        })
+    }
+
+    for (const output of ['png', 'svg']) {
+        it(`R-FC-FAIL-06 p6 ${output}: 擷取畫面不返回時同上`, async function() {
+            const { closed, message } = await hanging(SNAPS, 'p6', output)
+            assert.deepEqual([message, closed], ['p6 render failed: Timeout 600000ms exceeded.', 1])
         })
     }
 

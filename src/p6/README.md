@@ -20,7 +20,7 @@
 
 ### 節點 → nodes / combos
 
-- **群組容器**：`cls` 結尾為 `G` 或 `G2`（由 `isGroupCls()` 判別）的節點轉為 G6 `combos`，類型固定為 `'rect'`，`combo` 欄位設為父容器 id（支援巢狀容器，如 DET in CORE、FES in FE）。填色取 `colorOf(nd.cls).fill`，`fillOpacity: 0.3`，標籤置頂（`labelPlacement: 'top'`），`labelFontFamily` 設為 `FONT`（原則1）。`style.zIndex` 設為 `COMBO_Z`（原則2，墊最底）。
+- **群組容器**：`cls` 結尾為 `G` 或 `G2` 且有成員（`common/containers.mjs` 之 `containerIds`）的節點轉為 G6 `combos`，類型固定為 `'rect'`，`combo` 欄位設為父容器 id（支援巢狀容器，如 DET in CORE、FES in FE）。填色取 `colorOf(nd.cls).fill`，`fillOpacity: 0.3`，標籤置頂（`labelPlacement: 'top'`），`labelFontFamily` 設為 `FONT`（原則1）。`style.zIndex` 設為 `COMBO_Z`（原則2，墊最底）。
 - **一般節點**：其餘節點（含沒有成員之群組，以群組配色畫）轉為 G6 `nodes`。`palette.mjs` 中 `shape === 'diamond'`（即 `cls: 'diamond'`）的節點類型為 `'diamond'`，其餘為 `'rect'`（圓角 `radius: 6`）。`combo` 欄位設為 `nd.group`（所屬容器 id）。節點本體不透明（`fillOpacity` 預設 1），不特別設定 `zIndex`（沿用預設，居於 combo 之上）。
 - **識別字與文字**：與 `Object.prototype` 成員同名之 id 先改名（`common/safeIds.mjs`）；SVG 輸出時 `|` 以佔位字代入再換回（`@antv/g-svg` 之文字跳脫會把 `|` 寫成 `'`）；佔位字取自私用區中該圖之標籤未用到者（`common/freeChar.mjs`）。
 - **節點尺寸**：由 `measure(label)` 通用公式推算，不逐圖手填：
@@ -33,7 +33,7 @@
 - 全部邊類型為 `'polyline'`（頁面端全域預設），`endArrow: true`，線寬 2.2，`style.zIndex` 設為 `EDGE_Z`（原則2，畫最上層，不被容器填色或任何節點區塊遮住）。
 - `kind === 'dashed'` 的邊：`lineDash: [7, 5]`，顏色改為 `colorOf('orange').stroke`（橘色虛線）；否則使用 `EDGE.line`。
 - 邊標籤背景框透明（`labelBackground: false`，不遮轉折線），改以白色光暈描邊呈現：`labelStroke: EDGE.haloColor`、`labelLineWidth: EDGE.haloWidth`、`labelPaintOrder: 'stroke'`（paint-order:stroke 使白邊畫在文字之後，形成光暈，在線段上仍清晰可讀），`labelAutoRotate: false`。
-- **跨容器邊處理**：G6 v5 不接受以 combo id 作為邊端點，`translate` 建立 `kpRepByCombo` 映射（各容器第一個直屬葉節點為代表），透過 `resolveEnd()` 將指向容器 id 的邊端點改接其代表成員，無需逐圖手寫成員 id。
+- **跨容器邊處理**：G6 v5 不接受以 combo id 作為邊端點，`translate` 以 `resolveEnd()` 將指向容器 id 的邊端點改接其代表成員：自該容器起逐層取第一個成員，直到不是容器者（含沒有成員之群組），無需逐圖手寫成員 id。
 
 ### 排版方向 (dir)
 
@@ -51,7 +51,7 @@
 
 | 常數 | 值 | 說明 |
 |---|---|---|
-| `CANVAS` | 2200 | 大畫布尺寸，配合 `autoFit:'view'` 自動縮放，所有圖共用同一畫布 |
+| `CANVAS_PNG` / `CANVAS_SVG` | 200 / 2200 | 頁上畫布之邊長，配合 `autoFit:'view'` 自動縮放，所有圖共用同一畫布 |
 | `NODESEP` | 28 | 同層節點間距(緊湊；取代舊版碰撞偵測 sweep 22→86 之逐次放大間距) |
 | `RANKSEP` | 60 | 層距(緊湊；取代舊版碰撞偵測 sweep 48→190 之逐次放大間距) |
 | `COMBO_Z` | -10 | 容器填色 zIndex，墊最底(原則2) |
@@ -66,7 +66,7 @@
 
 ### 自動縮放
 
-G6.Graph 設定 `autoFit: 'view'`，所有圖統一在 2200×2200 px 畫布上自動縮放貼合，不需逐圖設定 `width`/`height`。
+G6.Graph 設定 `autoFit: 'view'`，所有圖統一在固定大小之畫布上自動縮放貼合，不需逐圖設定 `width`/`height`。輸出之範圍取自圖之外框，與頁上畫布之大小無關；PNG 版取小畫布，因 G6 以多層點陣疊成頁上畫布，記憶體用量隨其面積成長。
 
 ### 自動排版
 
@@ -74,7 +74,7 @@ G6.Graph 設定 `autoFit: 'view'`，所有圖統一在 2200×2200 px 畫布上�
 
 ### 容器代表節點自動推算
 
-`kpRepByCombo` 映射於 `translate` 中動態建立，取各容器第一個直屬葉節點為代表，`resolveEnd()` 統一修正邊端點，是舊版「層級邊改走成員節點(fe1→if1)」手法的通用化。
+`translate` 依 `group` 建立各容器之成員清單（`childrenOf`），`resolveEnd()` 據以逐層找到代表節點並統一修正邊端點，是舊版「層級邊改走成員節點(fe1→if1)」手法的通用化。
 
 ### 字體就緒等待
 
@@ -84,5 +84,5 @@ G6.Graph 設定 `autoFit: 'view'`，所有圖統一在 2200×2200 px 畫布上�
 
 - **線性鏈拉長**：節點數少、以單向鏈串接的圖（如簡單流程圖），`antv-dagre` 易將鏈路水平或垂直拉得過長，視覺上留白偏多。
 - **同標籤平行邊重疊**：兩節點間若有多條邊（同方向），`polyline` 路由可能重疊，邊標籤難以區分。
-- **容器代表節點限制**：跨容器邊只接到容器的第一個直屬葉節點（代表節點），若語意上應接到其他成員節點，目前需改動數據層或在 `translate` 中另設優先順序。
+- **容器代表節點限制**：以容器為端點之邊只接到其代表節點（逐層第一個成員），若語意上應接到其他成員節點，目前需改動數據層或在 `translate` 中另設優先順序。
 - **無碰撞偵測**：節點尺寸由字串估算，非實際渲染量測；CJK 與英數混排的標籤若含大量短 ASCII，估寬可能略偏窄，極端情況文字溢出節點框。

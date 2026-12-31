@@ -1,11 +1,11 @@
 // 輸入之唯一檢查與正規化處(規則帳本規則 5): WFlowchart 於載入引擎前呼叫一次, 各產線只收本檔之輸出, 不再自行補預設或判斷缺漏
 //   回傳全新之 { dir, nodes, edges }(不改動呼叫端物件); 失敗拋固定訊息(不含給入之值, 可含陣列索引)
-import isobj from 'wsemi/src/isobj.mjs'
+import isPlainObj from 'wsemi/src/isPlainObj.mjs'
 import iseobj from 'wsemi/src/iseobj.mjs'
 import isarr from 'wsemi/src/isarr.mjs'
 import isarr1 from 'wsemi/src/isarr1.mjs'
 import { PALETTE, isGroupCls } from './palette.mjs'
-import { deriveLabel } from './derive.mjs'
+import { deriveLabel, LABEL_GIVEN } from './derive.mjs'
 
 // 引擎支援 BT/RL 之產線; 其餘(p3、p10)僅 TB/LR
 const MODES_ALL_DIR = ['p1', 'p2', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9']
@@ -40,7 +40,7 @@ function readCls(cls) {
 
 function readNode(nd, i) {
     const p = `inp.nodes[${i}]`
-    if (!isobj(nd)) fail(p, 'must be a plain object')
+    if (!isPlainObj(nd)) fail(p, 'must be a plain object')
     const out = { ...nd }
     out.id = readId(nd.id, `${p}.id`)
     if (nd.group === undefined || nd.group === null) delete out.group
@@ -50,14 +50,16 @@ function readNode(nd, i) {
     else out.title = title
     if (isarr(nd.items)) out.items = Array.from(nd.items, (it, j) => readText(it, `${p}.items[${j}]`) ?? '') //Array.from 一併填補稀疏陣列之空位
     else delete out.items
-    out.label = readText(nd.label, `${p}.label`) ?? deriveLabel(title, out.items)
+    const label = readText(nd.label, `${p}.label`)
+    out.label = label ?? deriveLabel(title, out.items)
+    out[LABEL_GIVEN] = nd[LABEL_GIVEN] ?? label !== undefined //已正規化者沿用原判定(其 label 必有值)
     out.cls = readCls(nd.cls)
     return out
 }
 
 function readEdge(ed, i, byId) {
     const p = `inp.edges[${i}]`
-    if (!isobj(ed)) fail(p, 'must be a plain object')
+    if (!isPlainObj(ed)) fail(p, 'must be a plain object')
     const out = { ...ed }
     for (const k of ['from', 'to']) {
         out[k] = readId(ed[k], `${p}.${k}`)
@@ -68,7 +70,7 @@ function readEdge(ed, i, byId) {
 }
 
 export function normalizeInput(inp, mode) {
-    if (!iseobj(inp)) fail('inp', 'must be an object with nodes and edges')
+    if (!isPlainObj(inp) || !iseobj(inp)) fail('inp', 'must be an object with nodes and edges')
     if (!isarr1(inp.nodes)) fail('inp.nodes', 'must be a non-empty array') //只看長度(isearr 另要求首項非空, [{}] 會被說成空陣列); 各項由 readNode 檢查
     if (!isarr(inp.edges)) fail('inp.edges', 'must be an array')
 

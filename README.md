@@ -122,17 +122,19 @@ label 換行行為(p10):label 過寬時會依最大寬度自動斷行(中文於�
 
 | Field | Accepted | Otherwise the message is `invalid <field>: …` |
 | --- | --- | --- |
-| `inp` | object with `nodes` and `edges` | `must be an object with nodes and edges` |
+| `inp` | plain object with `nodes` and `edges` | `must be an object with nodes and edges` |
 | `inp.nodes` | non-empty array | `must be a non-empty array` |
 | `inp.edges` | array, may be empty | `must be an array` |
-| `inp.nodes[i]`, `inp.edges[i]` | plain object | `must be a plain object` |
+| `inp.nodes[i]`, `inp.edges[i]` | plain object (an instance of a class is not one) | `must be a plain object` |
 | `inp.nodes[i].id` | non-empty string or finite number, converted to string (`1` and `'1'` are the same id) | `must be a non-empty string or a finite number`; `must be unique` |
 | `inp.nodes[i].group` | absent, or the id of a group node (`cls` ending in `G` or `G2`); groups may nest but not form a cycle | `must be a non-empty string or a finite number`; `must be the id of a group node`; `must not form a containment cycle` |
 | `inp.nodes[i].label`, `.title`, `.items[j]` | string or finite number, or absent. `label` is shown when it is given, also next to `title` and `items`. Without `label`, a node shows `title (item1/item2)`, only `title` when there are no `items`, or only `item1/item2` when there is no `title`; without all three it shows nothing | `must be a string or a finite number` |
 | `inp.nodes[i].items` | array; any other value counts as absent | — |
 | `inp.nodes[i].cls` | palette key of `src/common/palette.mjs`; anything else gets the default look (still a group when it ends in `G` or `G2`) | — |
+| `inp.nodes[i].align` | only used by `p10`, on a group node with members: `'top'`, `'center'` or `'bottom'`, the vertical alignment of the members that share a row. With `dir: 'LR'` only `'center'` changes the drawing: it centres the members that share a column. Anything else is `'top'` | — |
 | `inp.edges[i].from`, `.to` | the id of a node | `must be a non-empty string or a finite number`; `must be the id of a node` |
 | `inp.edges[i].label` | string or finite number, or absent | `must be a string or a finite number` |
+| `inp.edges[i].fromSide`, `.toSide` | only used by `p10`: `'L'`, `'R'`, `'T'` or `'B'`, the side on which the edge leaves `from` (`fromSide`) or enters `to` (`toSide`). With anything else, and at a group node with members, the layout chooses the side | — |
 | `inp.dir` | `TB` and `LR` in every mode, `BT` and `RL` in every mode except `p3` and `p10`; anything else is `TB` | — |
 
 | Option | Accepted | Default |
@@ -166,6 +168,14 @@ When a drawing cannot be produced, the call rejects with an `Error`. In every mo
 Rendering waits for the drawing libraries for at most 30 seconds (the page load of every mode, and the readiness of `p8`), 90 seconds (`p2`) or 60 seconds (the other modes). In every mode except `p5` the whole drawing, from opening the page to the captured picture, may take at most 10 minutes; after that the call rejects with `<mode> render failed: Timeout 600000ms exceeded.` and the browser is closed. A failed request that does not stop the drawing, such as an optional style sheet, is not reported. Errors of launching the browser keep the `code` described above.
 
 ## Breaking changes
+
+### After 1.0.113
+
+| Before | Now | What to do |
+| --- | --- | --- |
+| `p10` showed `title`, or no heading without `title`, when the given `label` was the same text as `title (item1/item2)` or `item1/item2` | The given `label` is shown | Leave out `label` to show `title` and `items` |
+| `p8` ignored an edge of a group whose members are all groups when it arranged the drawing | The two ends of the edge are placed one after the other along `dir`, as in the other modes | — |
+| An instance of a class was accepted as `inp`, as a node or as an edge | The call rejects with `invalid inp: must be an object with nodes and edges` or, for example, `invalid inp.nodes[0]: must be a plain object` | Give plain objects, e.g. `{ ...item }` |
 
 ### After 1.0.112
 

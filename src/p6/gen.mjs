@@ -1,7 +1,7 @@
 // p6 — AntV G6 v5 產線 adapter(資料驅動)
 //   genPng(data): 正規化繪圖數據 → translate 轉 G6 { nodes, combos, edges } → antv-dagre 自動排版
 //   → 緊湊固定間距(nodesep/ranksep, 不掃描放大) → 渲染 → 回傳 PNG Buffer
-//   版面通用化: rankdir 取自數據 dir; 間距為全圖共用緊湊常數; 大畫布 + autoFit:'view', 無逐圖 w/h/edgeType 魔術數字。
+//   版面通用化: rankdir 取自數據 dir; 間距為全圖共用緊湊常數; 固定畫布 + autoFit:'view', 無逐圖 w/h/edgeType 魔術數字。
 //
 // 三大核心品質原則(全庫設定層落實, 非逐圖補):
 //   原則1 字型全覆蓋: node / edge / combo 三層 graph 預設 + 各元素 style 皆設 labelFontFamily=FONT(JhengHei),
@@ -23,7 +23,10 @@ import { drawPage } from '../common/drawPage.mjs'
 //   依賴 @antv/g-lite UMD(暴露全域 window.G)須先於 g-svg UMD 載入(g-svg UMD 讀取既有 window.G 掛載 window.G.SVG)。
 
 // ===== 通用排版常數(全圖共用, 無逐圖客製) =====
-const CANVAS = 2200          // 大畫布:給足夠空間, 配合 autoFit:'view' 自動縮放, 不逐圖設 w/h
+// 頁上畫布之邊長(正方形, 配合 autoFit:'view' 自動縮放, 不逐圖設 w/h); 輸出之範圍取自圖之外框, 與它無關
+//   PNG: 擷圖時 G6 依外框另建畫布, 頁上之畫布不影響輸出; G6 以多層點陣疊成頁上之畫布, 用量隨面積成長(2200 時瀏覽器單一行程約 1.6 GB), 故取小
+const CANVAS_PNG = 200
+const CANVAS_SVG = 2200
 // 原則3:緊湊固定間距(不掃描放大)。nodesep 同層節點間距、ranksep 層距, 取緊湊值維持報告可用尺寸。
 const NODESEP = 28           // 同層節點間距(緊湊;取代舊版碰撞偵測 sweep 22→86)
 const RANKSEP = 60           // 層距(緊湊;取代舊版碰撞偵測 sweep 48→190)
@@ -181,7 +184,7 @@ export async function genPng(data, opt = {}) {
             await page.evaluate(() => document.fonts && document.fonts.ready)
             const g = translate(data)
             const r = await page.evaluate(([gg, rd, ns, rs, cv, ft, cz, ez]) => window.renderFig(gg, rd, ns, rs, cv, ft, cz, ez),
-                [g, data.dir, NODESEP, RANKSEP, CANVAS, FONT, COMBO_Z, EDGE_Z])
+                [g, data.dir, NODESEP, RANKSEP, CANVAS_PNG, FONT, COMBO_Z, EDGE_Z])
             if (!r.ok) throw new Error(r.err)
             const res = await page.evaluate(() => window.snap())
             if (!res.ok) throw new Error(res.err)
@@ -273,7 +276,7 @@ export async function genSvg(data, opt = {}) {
             const pipe = freeChar([...data.nodes.flatMap((n) => [n.id, n.label]), ...data.edges.map((e) => e.label)].join())
             const g = translate({ ...data, nodes: data.nodes.map((o) => holdPipe(o, pipe)), edges: data.edges.map((o) => holdPipe(o, pipe)) })
             const r = await page.evaluate(([gg, rd, ns, rs, cv, ft, cz, ez]) => window.renderFigSvg(gg, rd, ns, rs, cv, ft, cz, ez),
-                [g, data.dir, NODESEP, RANKSEP, CANVAS, FONT, COMBO_Z, EDGE_Z])
+                [g, data.dir, NODESEP, RANKSEP, CANVAS_SVG, FONT, COMBO_Z, EDGE_Z])
             if (!r.ok) throw new Error(r.err)
             const res = await page.evaluate(() => window.snapSvg())
             if (!res.ok) throw new Error(res.err)

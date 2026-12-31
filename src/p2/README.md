@@ -26,10 +26,10 @@
 
 ### 群組容器（subgraph）
 
-- 判斷依據：`isGroupCls(nd.cls)`，即 cls 以 `G` 或 `G2` 結尾（如 `blueG`、`greenG2`）。
+- 判斷依據：cls 以 `G` 或 `G2` 結尾（如 `blueG`、`greenG2`）且有成員（`common/containers.mjs` 之 `containerIds`）。
 - 群組容器輸出為 `subgraph nodeId["label"]` + `direction innerDir` + 遞迴子節點 + `end`；沒有成員之群組輸出為一般節點（群組配色），空的 `subgraph` 不能當邊之端點。
 - 群組成員關係由 `nd.group` 欄位指向父群組 id；無 `group` 屬性的節點為頂層節點，遞迴入口為 `topNodes`。
-- 嵌套群組：子群組本身若 `isGroupCls`，繼續遞迴展開為內層 `subgraph`，縮排隨遞迴深度加倍（每層 2 個空格）。
+- 嵌套群組：有成員之子群組繼續遞迴展開為內層 `subgraph`（沒有成員者同上，輸出為一般節點），縮排隨遞迴深度加倍（每層 2 個空格）。
 
 ### 邊與虛線
 

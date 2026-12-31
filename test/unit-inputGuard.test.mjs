@@ -1,9 +1,11 @@
 // 入口之輸入檢查與正規化(規則帳本規則 5): WFlowchart 於載入引擎前以 normalizeInput 檢查一次; 失敗為固定訊息(不含給入之值)且不啟動瀏覽器
 //   前半: normalizeInput 之單元斷言(正規化結果); 後半: 經公開入口之無效輸入表(以 setBrowserTypeForTest 替身計啟動次數, 必須為 0)
 import assert from 'assert'
+import vm from 'vm'
 import wpw from 'w-playwright'
 import WFlowchart from '../src/WFlowchart.mjs'
 import { normalizeInput } from '../src/common/normalize.mjs'
+import { LABEL_GIVEN } from '../src/common/derive.mjs'
 import { cdn, installCdn } from './tools/cdn.mjs'
 
 // 測試不連 CDN(規則帳本規則 3); 本檔之啟動皆被替身擋下, 此處僅使任何意外之真實啟動仍走本地副本
@@ -108,6 +110,27 @@ describe('normalizeInput: 正規化結果', function() {
         assert.deepStrictEqual(normalizeInput(r, 'p10'), r)
     })
 
+    it('以內部欄位記使用端有沒有給 label(不比對文字): 未給與 null 為未給, 空字串與恰等於衍生文字者為有給; 再正規化不變, 且不隨 JSON 與結構複製送出', function() {
+        // 對應 README〈Input data〉label: `label` takes precedence; 標題列之判定見 unit-engineData 之 [p10] 標題列
+        const nodes = [{ id: 'a', title: 'T', items: ['x'] }, { id: 'b', title: 'T', items: ['x'], label: 'T (x)' }, { id: 'c', items: ['x'], label: 'x' }, { id: 'd', label: null }, { id: 'e', label: '' }, { id: 'f', label: 0 }]
+        const r = normalizeInput({ nodes, edges: [] }, 'p10')
+        const want = [false, true, true, false, true, true]
+        assert.deepStrictEqual(r.nodes.map((n) => n[LABEL_GIVEN]), want)
+        assert.deepStrictEqual(normalizeInput(r, 'p10').nodes.map((n) => n[LABEL_GIVEN]), want)
+        assert.deepStrictEqual(Object.keys(r.nodes[1]).sort(), ['cls', 'id', 'items', 'label', 'title'])
+        assert.deepStrictEqual(Object.getOwnPropertySymbols(structuredClone(r.nodes[1])), [])
+    })
+
+    it('沒有原型之物件與另一執行環境之物件亦為一般物件', function() {
+        const bare = (o) => Object.assign(Object.create(null), o)
+        const inp = bare({ nodes: [bare({ id: 'a' }), bare({ id: 'b' })], edges: [bare({ from: 'a', to: 'b' })] })
+        const foreign = vm.runInNewContext(`({ nodes: [{ id: 'a' }, { id: 'b' }], edges: [{ from: 'a', to: 'b' }] })`)
+        for (const v of [inp, foreign]) {
+            const r = normalizeInput(v, 'p10')
+            assert.deepStrictEqual([r.nodes.map((n) => n.id), r.edges.map((e) => [e.from, e.to])], [['a', 'b'], [['a', 'b']]])
+        }
+    })
+
     it('節點與邊之其他欄位(align、kind、fromSide)原樣保留', function() {
         const r = normalizeInput({ nodes: [{ id: 'a', align: 'bottom' }, { id: 'b' }], edges: [{ from: 'a', to: 'b', kind: 'dashed', fromSide: 'right' }] }, 'p10')
         assert.strictEqual(r.nodes[0].align, 'bottom')
@@ -132,6 +155,17 @@ for (const v of [null, undefined, 'x', 1, true, []]) {
     INVALID.push([`nodes[1] 為 ${JSON.stringify(v)}`, mod((d) => Object.assign(d.nodes, { 1: v })), 'invalid inp.nodes[1]: must be a plain object'])
     INVALID.push([`edges[0] 為 ${JSON.stringify(v)}`, mod((d) => Object.assign(d.edges, { 0: v })), 'invalid inp.edges[0]: must be a plain object'])
 }
+// 類別之實例不是一般物件(README〈Input data〉: plain object)
+class Item {
+
+    constructor(o) {
+        Object.assign(this, o)
+    }
+
+}
+INVALID.push(['inp 為類別之實例', new Item(base()), 'invalid inp: must be an object with nodes and edges'])
+INVALID.push(['nodes[0] 為類別之實例', mod((d) => Object.assign(d.nodes, { 0: new Item(N('a')) })), 'invalid inp.nodes[0]: must be a plain object'])
+INVALID.push(['edges[0] 為類別之實例', mod((d) => Object.assign(d.edges, { 0: new Item({ from: 'a', to: 'b' }) })), 'invalid inp.edges[0]: must be a plain object'])
 const BAD_ID = [undefined, null, '', NaN, Infinity, -Infinity, true, {}, ['a']]
 for (const v of BAD_ID) {
     const s = String(v) + ' ' + JSON.stringify(v)

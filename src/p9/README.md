@@ -26,7 +26,7 @@
    - 若有 `e.label` 則附帶 `l: e.label`。
    - 若 `e.kind === 'dashed'` 則附帶 `dashed: true`，頁內渲染為橘色虛線（`strokeDasharray: '6 4'`，顏色 `#c46e1a`），否則為深灰實線（`#44505a`）。
 
-3. **方向對映**：`layout: 'dagrec'` 固定使用 compound dagre 佈局；`rankDir: data.dir` 將數據的 `dir` 欄位（入口已正規化為 `TB` 或 `LR`）直接映射為 dagre 的 `rankdir`（如 `LR` 為左→右，`TB` 為上→下）。
+3. **方向對映**：`layout: 'dagrec'` 固定使用 compound dagre 佈局；`rankDir: data.dir` 將數據的 `dir` 欄位（入口已正規化為 `TB`、`LR`、`BT` 或 `RL`）直接映射為 dagre 的 `rankdir`（`TB` 為上→下，`LR` 為左→右，`BT` 為下→上，`RL` 為右→左）。
 
 4. **節點形狀**：
    - `kind === 'diamond'`：渲染為 `DiamondNode`，以旋轉 45° 的 div 實作菱形外框，填色 `#fcf0e2`、框色 `#c46e1a`，尺寸由對角線方框計算（見自動化機制）。
@@ -35,7 +35,7 @@
 
 5. **群組容器（巢狀）**：群組本身在 dagre compound graph 中以 `g.setParent(childId, parentId)` 建立歸屬，支援巢狀（容器亦可有 `parent`）；群組尺寸不需手動指定，由 dagre cluster 自動推算子節點排版後的邊界框。
 
-6. **跨容器邊（邊端點為容器）**：dagre compound 不允許對容器節點直接連邊（ranking 階段會崩），故排版用「代表葉節點」替代容器端點（取該容器第一個直接葉子後代，存入 `repLeaf` 表），實際繪線仍以容器的絕對 box 邊界計算 handle 位置（`pickHandles`）。此為通用處理，非逐圖特例。
+6. **跨容器邊（邊端點為容器）**：dagre compound 不允許對容器節點直接連邊（ranking 階段會崩），故排版用「代表葉節點」替代容器端點（`rankId`：自該容器起逐層取第一個成員，直到不是容器者），實際繪線仍以容器的絕對 box 邊界計算 handle 位置（`pickHandles`）。此為通用處理，非逐圖特例。
 
 ## 自動化機制
 
@@ -51,8 +51,8 @@
 
 | 常數 / 公式 | 值 | 說明 |
 |---|---|---|
-| `nodesep` | 46 px | 同 rank 節點橫向間距（dagre 預設值） |
-| `ranksep` | 62 px | 跨 rank 層距（dagre 預設值） |
+| `nodesep` | 38 px | 同 rank 節點之間距（`gen.mjs` 之 `translate` 給定） |
+| `ranksep` | 44 px | 跨 rank 層距（同上） |
 | `marginx / marginy` | 12 px | 圖形邊緣留白 |
 | 標題列高度 `titleBand` | `round(fontSize * 1.4) + 12` | 群組置頂標題區高度，依字級通用推算 |
 | 畫布尺寸 | `ceil(gg.width) + 48` / `ceil(gg.height) + 48` | dagre 佈局結果加 48 px 緩衝 |
@@ -81,7 +81,7 @@ dagre 給出群組的中心座標與尺寸後，佈局後自動向上擴張一�
 
 ## 已知限制 / 回退
 
-- **線性鏈被拉長**：dagre 對長直鏈（如流程圖無分支）會在 `ranksep` 作用下縱向拉伸，層距固定不因鏈長自動縮短，適合節點多且有分支的關係圖，純序列流程圖建議改用 `layoutDagre`（非 compound）或調整 `ranksep`。
+- **線性鏈被拉長**：dagre 對長直鏈（如流程圖無分支）會在 `ranksep` 作用下縱向拉伸，層距固定不因鏈長自動縮短，適合節點多且有分支的關係圖，純序列流程圖建議調整 `ranksep`。
 - **同標籤平行邊視覺重疊**：React Flow `default` 邊類型不自動分叉，同一對節點若有多條邊（不同 label）會重疊繪製，僅最後一條可見。
 - **邊標籤定位不精確**：React Flow 邊標籤自動置於邊中點，對長距或折線路徑可能覆蓋其他節點或標籤。
 - **無碰撞偵測**：dagre 以 rank/layer 排版，不保證節點間絕對不重疊（特別是跨 rank 的長邊標籤），若出現遮擋需調整 `nodesep`/`ranksep`。

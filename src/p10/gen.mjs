@@ -7,15 +7,15 @@ import launchBrowser from '../common/launchBrowser.mjs'
 import { colorOf, EDGE } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
 import { containerIds } from '../common/containers.mjs'
-import { deriveLabel } from '../common/derive.mjs'
+import { LABEL_GIVEN } from '../common/derive.mjs'
 import { withRootFont } from '../common/standaloneSvg.mjs'
 import { toScript } from '../common/toScript.mjs'
 import { drawPage } from '../common/drawPage.mjs'
 
 // elkjs 由 jsDelivr CDN 載入(免安裝; 版本鎖定見 common/cdn.mjs)
 
-// 標題+項目節點之標題列文字: label 由標題與項目衍生者取標題(項目另列, 沒有標題即留白), 否則以 label 為準
-const headOf = n => n.label === deriveLabel(n.title, n.items) ? n.title ?? '' : n.label
+// 標題+項目節點之標題列文字: 使用端給了 label 者照給, 未給者取標題(項目另列, 沒有標題即留白)
+const headOf = n => n[LABEL_GIVEN] ? n.label : n.title ?? ''
 
 // 正規化數據 → spec(節點/群組(可巢狀)/邊)
 export function translate(data) {

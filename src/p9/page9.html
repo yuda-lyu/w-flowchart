@@ -134,16 +134,6 @@ try {
   }
   const nodeTypes = { diamond: DiamondNode, box: BoxNode, grp: GroupNode }
 
-  // ---- 通用節點樣式 ----
-  function nodeStyle(kind, w, hgt, isGroup) {
-    const c = COL[kind] || COL.blue
-    return {
-      width: w, height: hgt, background: c[0], border: (isGroup ? '2px' : '1.8px') + ' solid ' + c[1],
-      borderRadius: 8, color: c[2], display: 'flex', alignItems: 'center', justifyContent: 'center',
-      boxSizing: 'border-box', fontFamily: 'Microsoft JhengHei,sans-serif',
-    }
-  }
-
   // 群組標題(置頂)樣式: 用節點 label 區塊撐開, 子節點顯式定位避開標題列
   function groupNode(spec) {
     const c = COL[spec.kind] || COL.blueG
@@ -180,14 +170,14 @@ try {
   //   spec.nodes: [{id,label,kind,parent?}] (parent=容器 id, 容器本身也是一個 node, kind 結尾 G/G2)
   //   群組容器尺寸/位置由 dagre cluster 自動推算; 子節點絕對定位; 容器頂部保留標題列高度。
   function layoutDagreCompound(spec) {
-    const { rankDir = 'TB', nodes: rawNodes, edges: rawEdges } = spec
+    const { rankDir, nodes: rawNodes, edges: rawEdges } = spec
     // 容器 = 有成員者; 沒有成員之群組由 dagre 只得到一個點(無寬高), 作邊端點時整張失敗, 故與一般節點同法放置(配色仍依 kind)
     const grpIds = new Set(rawNodes.map(n => n.parent).filter(Boolean))
     // 群組標題列高度: 依標題字級通用推算(字級 + 上下留白)
     const titleBand = n => Math.round((n.fontSize || 15) * 1.4) + 12
 
     const g = new dagre.graphlib.Graph({ compound: true })
-    g.setGraph({ rankdir: rankDir, nodesep: spec.nodesep || 46, ranksep: spec.ranksep || 62, marginx: 12, marginy: 12 })
+    g.setGraph({ rankdir: rankDir, nodesep: spec.nodesep, ranksep: spec.ranksep, marginx: 12, marginy: 12 })
     g.setDefaultEdgeLabel(() => ({}))
 
     // 以節點 id 查表一律用 Map/Set(id 由使用端給, 一般物件之鍵會撞到原型鏈)
@@ -271,43 +261,6 @@ try {
     // 回傳含畫布實際尺寸(供 stage 自動設定, 無逐圖 W/H)
     const gg = g.graph()
     return { nodes, edges, W: Math.ceil(gg.width) + 48, H: Math.ceil(gg.height) + 48 }
-  }
-
-  // ---- dagre 佈局(流程/關係圖) ----
-  function layoutDagre(spec) {
-    const { rankDir = 'TB', nodes: rawNodes, edges: rawEdges } = spec
-    const g = new dagre.graphlib.Graph()
-    g.setGraph({ rankdir: rankDir, nodesep: spec.nodesep || 46, ranksep: spec.ranksep || 62, marginx: 10, marginy: 10 })
-    g.setDefaultEdgeLabel(() => ({}))
-    const sized = new Map()
-    for (const n of rawNodes) {
-      const fs = n.fontSize || 14
-      const maxW = n.maxW || (n.kind === 'diamond' ? 160 : 300)
-      let s = measure(n.label, fs, n.kind === 'diamond' ? 4 : 18, n.kind === 'diamond' ? 4 : 12, maxW)
-      if (n.kind === 'diamond') { const d = Math.max(s.w, s.h) + 56; s = { w: d, h: d } }
-      sized.set(n.id, s)
-      g.setNode(n.id, { width: s.w, height: s.h })
-    }
-    for (const e of rawEdges) g.setEdge(e.s, e.t)
-    dagre.layout(g)
-
-    const nodes = rawNodes.map(n => {
-      const p = g.node(n.id), s = sized.get(n.id), fs = n.fontSize || 14
-      const c = COL[n.kind] || COL.blue
-      if (n.kind === 'diamond') {
-        return { id: n.id, type: 'diamond', position: { x: p.x - s.w / 2, y: p.y - s.h / 2 },
-                 data: { label: n.label, fontSize: fs, _sz: s }, draggable: false, selectable: false }
-      }
-      return {
-        id: n.id, position: { x: p.x - s.w / 2, y: p.y - s.h / 2 },
-        data: { label: Label(n.label, fs, c[2]) }, style: nodeStyle(n.kind, s.w, s.h),
-        sourcePosition: rankDir === 'LR' ? 'right' : 'bottom',
-        targetPosition: rankDir === 'LR' ? 'left' : 'top',
-        draggable: false, selectable: false,
-      }
-    })
-    const edges = rawEdges.map((e, i) => mkEdge(e, i))
-    return { nodes, edges }
   }
 
   // ---- 邊 ----
@@ -395,10 +348,7 @@ try {
     try {
       const stage = document.getElementById('stage')
       // layout: 'dagrec' = 資料驅動 compound dagre(畫布尺寸由佈局自動算出, 無逐圖 W/H)
-      let laid
-      if (spec.layout === 'dagrec') laid = layoutDagreCompound(spec)
-      else if (spec.layout === 'explicit') laid = layoutExplicit(spec)
-      else laid = layoutDagre(spec)
+      const laid = spec.layout === 'dagrec' ? layoutDagreCompound(spec) : layoutExplicit(spec)
       const { nodes, edges } = laid
       const W = laid.W || spec.W, H = laid.H || spec.H
       stage.style.width = W + 'px'

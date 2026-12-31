@@ -291,9 +291,13 @@ describe('交給引擎之資料(假瀏覽器, 規則帳本規則 9)', function()
             { id: 'd', items: ['一', '二'] },
             { id: 'e', title: '標題', label: '', items: ['一'] },
             { id: 'f', title: '標題', label: '標籤' },
+            // 使用端所給者恰等於衍生之文字: 仍以 label 為準
+            { id: 'g', title: '標題', label: '標題 (一/二)', items: ['一', '二'] },
+            { id: 'h', label: '一/二', items: ['一', '二'] },
         ]
         const { args } = await captureCalls({ nodes, edges: [] }, 'p10', 'svg')
-        assert.deepStrictEqual(args[0].nodes.map((n) => [n.items ? n.title : null, n.label]), [['標題', '標題 (一/二)'], ['標籤', '標籤'], ['標籤', '標籤'], ['', '一/二'], ['', ''], [null, '標籤']])
+        assert.deepStrictEqual(args[0].nodes.map((n) => [n.items ? n.title : null, n.label]), [['標題', '標題 (一/二)'], ['標籤', '標籤'], ['標籤', '標籤'], ['', '一/二'], ['', ''], [null, '標籤'], ['標題 (一/二)', '標題 (一/二)'], ['一/二', '一/二']])
+        assert.deepStrictEqual(args[0].nodes.flatMap((n) => Object.getOwnPropertySymbols(n)), [], '內部欄位不交給頁面')
     })
 
     // 頁內函式以假 window 執行一次, 觀察它對頁面做了什麼

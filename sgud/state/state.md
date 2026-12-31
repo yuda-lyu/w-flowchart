@@ -2,11 +2,12 @@
 
 本檔記當前已開發功能之最新狀態:各功能做到哪裡、對應之規則帳本條目與測試檔、已知缺口與待辦、最近一次驗證或發布之版本.只記現況,不寫過程(過程寫入`sgud/exp/experience.md`).規則帳本為藍圖(`sgud/rule/rulebook.md`),兩者比對即知尚未做到者.
 
-## 最近一次驗證(2026-12-30,fc1799:外部審查之發現逐條處理)
+## 最近一次驗證(2026-12-31,gf1985:外部審查與排程第 1970、1519 項之處置)
 
-- 對象為晚於套件版號 1.0.112 之改動(`dist/` 仍為 1.0.112 之產物):沒有成員之群組、色票外配色、四方向、斷行、SVG 單獨開啟、只有 `items` 之節點、整張圖之時限;行為改變見 README〈After 1.0.112〉.
-- 全套 `npm test`(wsemi 1.9.130):1458 passing、0 failing、1 pending(p1 群組之自我迴圈,引擎限制);標準圖 0 改動.另以隨機圖 45 張(空群組、巢狀、只有項目、表情符號、四方向)經十條產線,皆成功且文字齊全.
-- `test/golden/engineCalls.json` 重產:p2、p3、p6、p10 之 `rich` 與 p6 之 `special`(svg)為刻意差異,其餘逐字相同.
+- 對象為晚於套件版號 1.0.113 之改動(`dist/` 為 1.0.113 之產物):p10 明給之 `label` 一律顯示、類別之實例不收、p8 以成員全為群組之群組為端點之邊計入排版、p6 PNG 之記憶體;行為改變見 README〈After 1.0.113〉.
+- 全套 `npm test`(wsemi 1.9.132):1488 passing、0 failing、1 pending(p1 群組之自我迴圈,引擎限制);標準圖只重產 1 張(`test/pics/p8/微服務叢集架構圖.png`:閘道移至叢集上方,經主控看過改前、改後之圖),其餘 0 改動.
+- `test/golden/engineCalls.json` 重產:只有 p6 png 四組之頁上畫布邊長由 2200 改 200,其餘逐字相同.
+- p6 PNG 改前改後逐位元組相同:標準圖 31 案與固定種子之隨機圖 10 張.
 - 十條產線同一套規則(規則帳本規則 5～8、11);改動範圍 → 測試檔見規則 9.歷輪紀錄見 `state_rounds_202612.md`.
 
 ## 功能與狀態
@@ -14,12 +15,12 @@
 | 功能 | 狀態 | 規則帳本 | 測試 |
 |---|---|---|---|
 | 以資料自動佈局並繪製流程圖(`src/WFlowchart.mjs`,p1~p10 十條產線) | 可用 | — | `test/wflowchart.test.mjs`、`test/p1~p9.test.mjs`、`test/p10.test.mjs` |
-| 輸入於入口一次檢查與正規化(`src/common/normalize.mjs`;固定英文訊息,瀏覽器未啟動即拋) | 已完成 | 規則 5(R-FC-INPUT-01~07) | `test/unit-inputGuard.test.mjs`、`test/api-adv-p1~p10.test.mjs` |
+| 輸入於入口一次檢查與正規化(`src/common/normalize.mjs`;固定英文訊息,瀏覽器未啟動即拋) | 已完成 | 規則 5(R-FC-INPUT-01~08) | `test/unit-inputGuard.test.mjs`、`test/api-adv-p1~p10.test.mjs` |
 | 以節點／群組／引擎識別字為鍵一律 `Map`(頁內程式同) | 已完成 | 規則 6(R-FC-ID-01~03) | `test/api-adv-p*.test.mjs` |
 | 嵌入頁面之資料經共用函式(`src/common/toScript.mjs`;原始碼掃描守門) | 已完成 | 規則 7 | `test/unit-inlineScript.test.mjs` |
 | 標籤各引擎各自跳脫、一律照字面顯示 | 已完成;p1、p2 對 mermaid 內部佔位寫法有上游限制(規則 8〈已知限制〉) | 規則 8 | `test/api-adv-p1~p10.test.mjs`(每格:30 標籤 × 6 位置) |
 | 產圖失敗之訊息帶出原因與 CDN 網址(`src/common/drawPage.mjs`,九條瀏覽器產線共用;CDN 請求、`cdnFetchText` 與整張圖皆有時限) | 已完成 | 規則 10(R-FC-FAIL-01~06) | `test/unit-renderFail.test.mjs`、`test/api-drawn.test.mjs` |
-| 各產線畫出同一內容(沒有成員之群組、色票外配色、四方向之標籤位置與子群組方向、斷行、SVG 單獨開啟) | 已完成 | 規則 11(R-FC-DRAW-01~05) | `test/api-drawn.test.mjs`、`test/unit-engineData.test.mjs`、`test/api-adv-p*.test.mjs` |
+| 各產線畫出同一內容(沒有成員之群組、色票外配色、四方向之標籤位置與子群組方向、以群組為端點之邊、斷行、SVG 單獨開啟) | 已完成;p3、p4 對以群組為端點之邊見已知缺口 | 規則 11(R-FC-DRAW-01~06) | `test/api-drawn.test.mjs`、`test/unit-engineData.test.mjs`、`test/api-adv-p*.test.mjs` |
 | p1~p9 渲染回歸(PNG 快照基準) | 已涵蓋 16 合成案 + 12 範例圖,基準為 `test/pics/<mode>/<案>.png` | 規則 1 | `test/snapshot.mjs`(共用層)經各 `pN.test.mjs` 調用 |
 | p10 渲染回歸(結構不變量 + SVG 逐字 + PNG 快照) | 已涵蓋合成案、菱形、方位、真圖,另含菱形 13 種進出組合單元驗證 | 規則 1 | `test/p10.test.mjs` |
 | p10 含環圖之回邊依數據之節點順序(根層) | 已完成;巢狀容器內部之環不依數據序(見已知缺口) | 規則 4(R-FC-P10-ORDER-01~04) | `test/unit-p10CycleOrder.test.mjs` |
@@ -35,7 +36,9 @@
 - **p10 回邊判定之範圍**(規則帳本規則 4〈已知限制〉):巢狀容器內部之環由 ELK 預設策略斷,不依數據序(elkjs 0.11.1 於巢狀容器設 `MODEL_ORDER` 會拋錯);容器之序取群組節點之位置,群組節點宣告在流程位置之外者回邊會落在非預期之邊.
 - **p6 `flat-tb` 之偶發逾時(2026-11-25,根因未證實)**:第一次冷快取全套中 p6 之第一案(`[合成] flat-tb`)逾 180 秒(其餘 396 案通過);同案單檔重跑 10 次全過,其後 18 次全套(含冷快取 4 次)0 失敗(2026-11-25 改用共用函式後再 6 次全套含冷快取 1 次亦 0 失敗).該案頁面僅載入 `g6` 一檔並於 `page.evaluate(renderFig)`／`snap` 等待 G6,這兩處與 `document.fonts.ready` 沒有各自之逾時,2026-12-29 起由整張圖之 10 分鐘上限涵蓋(規則 10 之 R-FC-FAIL-06);該上限長於 mocha 之 180 秒,再現時測試仍以 mocha 逾時失敗,但瀏覽器不再無限期留著.未發現路由或快取路徑會致懸置之機制,也無法排除為既有之 G6／瀏覽器偶發;失敗率 1/25 次全套.再現時請保留當次 log 並比對是否為首輪啟動之尖峰負載.
 - **p8 群組內之邊標籤**放在群組框左側(`LABEL_GAP`;四方向同一作法,見 `src/p8/README.md`),`TB`、`BT` 時可能貼近圖之左緣,`LR`、`RL` 時可能與進入群組之邊標籤相疊;屬既有版面取捨,標準圖已釘住.
-- **p6 之記憶體**:`output: 'png'` 時,兩、三個節點之小圖即使瀏覽器單一行程用到約 1.57 GB(2026-12-29 量測;p7 約 0.1～0.2 GB).畫布固定為 `CANVAS` 見方、2 倍像素密度,縮小會改變輸出,未改.
+- **p8 跨群組框之邊標籤**依目標節點之座標擺放,折線之轉折不在該處時,標籤落在空白處而不在線上(標準圖 `test/pics/p8/微服務叢集架構圖.png` 右側之「路由請求」);改取實際折線上之點會改變數張標準圖,未改.
+- **p3、p4 以群組為端點之邊**:p4 之排版(cytoscape-dagre)不計端點為有成員之群組之邊,兩端可能並排;p3 之群組為一般節點、以虛線連到成員,只含子群組時邊之終點可能與群組內容同高或更高.p1、p2、p5～p7、p9、p10 之兩端依 `dir` 分先後(2026-12-31 以一張圖逐產線量測).
+- **p9 頁內未用之程式**:`src/p9/page9.html` 之 `layoutExplicit`、`groupNode`、`groupTitle` 不會走到(`translate` 之 `layout` 固定為 `dagrec`).
 - **大圖**:p1、p2 於 500 條邊(含)以上由 mermaid 拒畫(引擎之 `maxEdges`);p4、p8、p9 於大量跨群組邊時 dagre 本身失敗;p6 於 3,000 節點逾 100 秒.自寫程式占各產線總耗時之比例最高 8.7%(p3,1,000 節點),未做效能改寫.
 - 取得鎖之「判定殘留與改名之間」仍有極小空窗(共用庫 README §2.13〈限制〉⑧),至多重複下載,不損檔.
 - `test/snapshot.mjs`(含 p5)於 `before` 一律 `cdn.ensure()`;p5(D2/WASM)不用 CDN,離線且快取缺檔時 p5 也會因此失敗(輕微).
@@ -46,5 +49,5 @@
 - p9 含連線標籤之標準圖,其標籤次像素定位隨瀏覽器版本而變(現行標準圖產自 Chromium 156,於 161 之差異在容差內);再換瀏覽器版本時依規則 1 之程序分類與重產.
 - 測試每案各自啟動 headless shell(全套約 245 次),同檔共用瀏覽器屬效能(設計 §5.2 選做),本輪未做;只啟動 headless shell,不觸發 `LogonUser`.
 - 規則 1 之瀏覽器換版對照改為暫裝舊版 w-playwright(2026-11-13 起),該作法尚未實跑(私有倉庫現僅確認有 1.0.1).
-- `dist/` 為發布時自動產製(現為 1.0.112 之產物,`require("w-playwright")`),不含晚於 1.0.112 之改動;`toolg/gDistRollup.mjs` 之 external 已改 `w-playwright`,以相同選項建置至暫存夾驗證:UMD 包 `require("w-playwright")`、無 playwright 字樣,經該包渲染 p10 一張(headless shell)得合法 PNG(1110x1652).
+- `dist/` 為發布時自動產製(現為 1.0.113 之產物,`require("w-playwright")`),不含晚於 1.0.113 之改動;`toolg/gDistRollup.mjs` 之 external 已改 `w-playwright`,以相同選項建置至暫存夾驗證:UMD 包 `require("w-playwright")`、無 playwright 字樣,經該包渲染 p10 一張(headless shell)得合法 PNG(1110x1652).
 - `test/snapshot.mjs` 通過之案不記錄像素計數,通過案距容差之餘裕無資料;需要時以暫存腳本逐案算計數(見經驗).

@@ -4,7 +4,8 @@
 //   三、標籤含引擎語法字元時, 節點框之寬仍依顯示之文字(規則帳本規則 8)
 //   四、沒有成員之群組畫成有群組配色之框, 邊接到該框(R-FC-DRAW-01); 不在色票之 cls 以預設配色畫出(R-FC-DRAW-02)
 //   五、SVG 之內容: 邊標籤位置(p8)、斷行以字素為單位(p7、p8)、單獨開啟時文字與字型齊備(R-FC-DRAW-03~05)
-//   六、頁內程式卡住時於整體上限內結束並可關閉瀏覽器(R-FC-FAIL-06)
+//   六、以群組為端點之邊, 兩端依 dir 分先後, 含成員全為群組者(p6、p8、p9; R-FC-DRAW-06)
+//   七、頁內程式卡住時於整體上限內結束並可關閉瀏覽器(R-FC-FAIL-06)
 import assert from 'assert'
 import { PNG } from 'pngjs'
 import WFlowchart from '../src/WFlowchart.mjs'
@@ -201,6 +202,27 @@ describe('實際畫出之圖', function() {
                     return x >= Math.min(x0, x1) - 2 && x <= Math.max(x0, x1) + 2 && y >= Math.min(y0, y1) - 2 && y <= Math.max(y0, y1) + 2
                 })
                 assert.ok(on, `${label} 於 (${x}, ${y}), 邊為 ${pts.join(' ')}`)
+            }
+        })
+    }
+
+    for (const [mode, dir] of [['p6', 'TB'], ['p9', 'TB'], ...['TB', 'BT', 'LR', 'RL'].map((d) => ['p8', d])]) {
+        it(`[${mode}] R-FC-DRAW-06 dir ${dir}: 邊之端點為群組者(成員全為群組、內層群組沒有成員、另有直屬節點), 起點、群組內容、終點依序排列`, async function() {
+            const G = (id, cls, group) => ({ id, label: id, cls, group })
+            // 各案之群組內容; mid 為取其重心之節點
+            const cases = {
+                成員全為群組: { mid: 'orange', nodes: [G('P', 'blueG'), G('Q', 'greenG', 'P'), { id: 'm', label: '中', cls: 'orange', group: 'Q' }] },
+                內層群組沒有成員: { mid: 'orangeG', nodes: [G('P', 'blueG'), G('Q', 'orangeG', 'P')] },
+            }
+            if (mode === 'p8') cases.另有直屬節點 = { mid: 'orange', nodes: [G('P', 'blueG'), G('Q', 'greenG', 'P'), { id: 'n', label: '內', cls: 'purple', group: 'Q' }, { id: 'm', label: '中', cls: 'orange', group: 'P' }] } // 以直屬節點為代表
+            const axis = dir === 'TB' || dir === 'BT' ? 'y' : 'x'
+            for (const [name, { mid, nodes }] of Object.entries(cases)) {
+                const inp = { dir, nodes: [{ id: 'a', label: '起', cls: FROM }, ...nodes, { id: 'b', label: '終', cls: TO }], edges: [{ from: 'a', to: 'P' }, { from: 'P', to: 'b' }] }
+                const png = PNG.sync.read(await WFlowchart(inp, { mode }))
+                const areas = [FROM, mid, TO].map((k) => fillArea(png, PALETTE[k].fill))
+                areas.forEach((c, i) => assert.ok(c.n > 200, `${name}: 第 ${i} 個節點之填色 ${c.n}`))
+                const [p, q, r] = (dir === 'TB' || dir === 'LR' ? areas : areas.reverse()).map((c) => Math.round(c[axis]))
+                assert.ok(p + 30 < q && q + 30 < r, `${name}: 沿 ${dir} 之座標 ${p}、${q}、${r}`)
             }
         })
     }

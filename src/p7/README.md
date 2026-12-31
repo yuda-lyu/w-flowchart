@@ -25,11 +25,11 @@
 
 - 所有 cls 均帶 `fill`、`stroke`、`color`（對應 PALETTE 的 `text`）。
 - `PALETTE.shape === 'diamond'` 時加入 `shape: 'diamond'`，後續節點渲染選用 `joint.shapes.standard.Polygon`（`refPoints: '50,0 100,50 50,100 0,50'`）；否則使用 `joint.shapes.standard.Rectangle`（`rx/ry: 6`）。
-- `PALETTE.group === true` 時加入 `group: true`，節點被識別為群組容器。
+- `PALETTE.group === true` 時加入 `group: true`，節點被識別為群組容器；不在色票而有成員之群組亦為群組容器。
 
 ### 群組容器表達
 
-- `groups`（`CLS[cls].group === true` 的節點）以 `joint.shapes.standard.Rectangle` 繪製外框，`fillOpacity: 0.5`、`rx/ry: 8`，標籤欄位留空。
+- `groups`（`CLS[cls].group === true` 或有成員的節點）以 `joint.shapes.standard.Rectangle` 繪製外框，`fillOpacity: 0.5`、`rx/ry: 8`，標籤欄位留空。
 - 群組標題另用獨立 `joint.shapes.standard.TextBlock` 置於容器左上角（`x+8, y+4`），文字為動態換行後的多行標題，字重為 `bold`，字色取 `CLS[cls].color`（群組色調的深色前景）。
 - 群組標題元件最後 push 進 cells（置於最上層），確保標題不被節點遮蔽；群組矩形本體在 `graph.resetCells()` 後再呼叫 `cellById.get(gp.id).toBack()` 確保沉底。
 - 支援巢狀群組：`layoutContainer` 遞迴排版，子群組先排內部再以整體尺寸參與外層 dagre。

@@ -16,7 +16,7 @@
 
 - **節點**：每個 `nodes[]` 項目轉為 `{ id, label, cls, parent }`，`cls` 由入口正規化（不在色票者用預設色），`parent` 對應 `nd.group`（群組歸屬）。與 `Object.prototype` 成員同名之 id 先改名（`common/safeIds.mjs`）。
 - **邊**：每個 `edges[]` 項目轉為 `{ source, target, label, dashed }`，`dashed` 由 `ed.kind === 'dashed'` 決定。
-- **方向**：`data.dir` 直接映射為 dagre `rankdir`（`'TB'` 或 `'LR'`）。
+- **方向**：`data.dir`（`'TB'`、`'LR'`、`'BT'`、`'RL'`）直接映射為 dagre `rankdir`。
 
 ### 節點上色與形狀
 
@@ -40,7 +40,7 @@
 
 端點含群組容器的邊無法直接喂給 dagre（dagre compound 不允許 cluster 當邊端點），處理分兩步：
 
-1. **dagre 排序邊**：以 `repLeaf(gid)`（取群組的第一個 leaf 子節點）建立隱形排序邊，僅用於 dagre 決定群組相對位置，不顯示。
+1. **dagre 排序邊**：以 `repLeaf(gid)`（取群組的第一個直屬節點；只含子群組者往第一個子群組逐層找，沒有成員之群組視同節點）建立隱形排序邊，僅用於 dagre 決定群組相對位置，不顯示。
 2. **標籤位置計算（`labelPos`）**：
    - 一端在群組內、一端在外（跨界邊）：以 `LABEL_BIAS=0.62` 權重將標籤偏向群組框邊，遠離外部節點避免壓字；水平方向（`LR`、`RL`）對齊目標節點 y，垂直方向（`TB`、`BT`）對齊目標節點 x，以分散 hub 節點多條邊的標籤。
    - 兩端均在外/均在內但中點落在某群組 box 內：把標籤移至該 box 左外側（`box.x - box.w/2 - LABEL_GAP`，`LABEL_GAP=28`）。
