@@ -163,11 +163,23 @@ When a drawing cannot be produced, the call rejects with an `Error`. In every mo
 - `CDN load failed` appears for each drawing library that did not arrive (at most three; the ones that timed out come first). `<cause>` is `timed out`, the network error code, the HTTP status, or `content type text/html` when a web page, such as the login page of a proxy, came back instead of the library.
 - `<page error>` is an uncaught error or a `console.error` of the page (at most three). It is left out when there is none.
 - Every part is one line of limited length, without stack traces.
-- `p5` draws without a browser and loads nothing from the CDN; its call rejects with the original error of the engine.
+- `p5` draws without a browser and loads nothing from the CDN; its call rejects with the original error of the engine, or with the time limit below.
 
-Rendering waits for the drawing libraries for at most 30 seconds (the page load of every mode, and the readiness of `p8`), 90 seconds (`p2`) or 60 seconds (the other modes). In every mode except `p5` the whole drawing, from opening the page to the captured picture, may take at most 10 minutes; after that the call rejects with `<mode> render failed: Timeout 600000ms exceeded.` and the browser is closed. A failed request that does not stop the drawing, such as an optional style sheet, is not reported. Errors of launching the browser keep the `code` described above.
+Rendering waits for the drawing libraries for at most 30 seconds (the page load of every mode, and the readiness of `p8`), 90 seconds (`p2`) or 60 seconds (the other modes). The whole drawing, from opening the page to the captured picture (in `p5`, until the engine has returned the drawing), may take at most 10 minutes; after that the call rejects with `<mode> render failed: Timeout 600000ms exceeded.` and the browser or the engine is closed. A failed request that does not stop the drawing, such as an optional style sheet, is not reported. Errors of launching the browser keep the `code` described above.
+
+Closing the browser does not change the result: when it fails, the call still resolves with the finished picture or rejects with the error of the drawing. A browser that does not close within 10 seconds is ended by its process id.
 
 ## Breaking changes
+
+### After 1.0.114
+
+| Before | Now | What to do |
+| --- | --- | --- |
+| `p5` drew with the former npm package of the D2 engine (0.1) | It draws with the package `@d2lang/d2` (0.5), which is installed as a dependency. Boxes have rounded corners, thinner borders and less padding, and edge labels are smaller, so every picture has another size. The targets of a node follow the order of `edges`, from left to right or from top to bottom, unless another order has fewer crossing lines. Drawing takes a fraction of the former time and memory | Compare pictures kept from an earlier version again |
+| `p5` could place the label of a curved edge beside its line | The label is on the line | — |
+| A drawing of `p5` that never finished kept the call open without limit | The call rejects after 10 minutes, as in the other modes | — |
+| `p8` placed the label of an edge that enters, leaves or stays within a group by the position of the nodes: it could be in an empty place, outside the picture, or hidden under a node or another line | The label of every edge is on its own line, above all lines, and moves along it when it would cover a node, an arrowhead or another label | — |
+| When closing the browser failed, a finished picture was lost and the error of a failed drawing was replaced; when closing never ended, neither did the call | The call keeps its result, and closing takes a limited time | — |
 
 ### After 1.0.113
 

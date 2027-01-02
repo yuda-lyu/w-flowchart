@@ -2,7 +2,7 @@
 //   本套件定位為背景產圖服務, 繪圖庫僅在 headless 瀏覽器頁面內執行, 故不再列為 npm 依賴,
 //   而於渲染頁以 <script src> / <link> / ESM import 直接向 CDN 取用。
 //   版本一律「精確鎖定」對齊原 package.json 安裝版本, 確保渲染結果與 pixel baseline 一致。
-//   註: p5(@terrastruct/d2 + sharp)在 Node 端執行, 無瀏覽器 CDN 路徑, 仍為 npm 依賴, 不在此表。
+//   註: p5(@d2lang/d2 + sharp)在 Node 端執行, 無瀏覽器 CDN 路徑, 仍為 npm 依賴, 不在此表。
 const BASE = 'https://cdn.jsdelivr.net/npm/'
 
 // 各繪圖庫之 CDN 相對路徑(含精確版本): key 為產線內使用之語意名

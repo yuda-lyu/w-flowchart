@@ -165,7 +165,9 @@ node node_modules/w-package-tools-e2e/tools/genCdnManifest.mjs --roots test/tool
 | `src/common/containers.mjs` | p2、p6、p10 之列、`api-drawn` |
 | `src/common/freeChar.mjs` | p6 之列 |
 | `src/common/standaloneSvg.mjs` | p3、p7、p8、p10 之列、`api-drawn`、`wflowchart` |
-| 圖面之內容(空群組、配色、標籤位置、斷行、SVG 之字型與命名空間) | `api-drawn` |
-| `src/common/launchBrowser.mjs` | `api-wpwWiring`、`unit-wpwOnly`、全部產線 |
+| 圖面之內容(空群組、配色、斷行、SVG 之字型與命名空間) | `api-drawn` |
+| p5、p8 之邊標籤位置 | `api-edgeLabel` |
+| `src/p5/gen.mjs`、`@d2lang/d2` 或 `sharp` 之版本 | `p5`、`api-adv-p5`、`api-p5Engine`、`api-edgeLabel`、`api-drawn` |
+| `src/common/launchBrowser.mjs`、各產線之關閉瀏覽器 | `api-closeBrowser`、`api-wpwWiring`、`unit-wpwOnly`、全部產線 |
 | `src/common/drawPage.mjs` | `unit-renderFail`、`api-wpwWiring`、全部產線(p5 除外) |
 | `src/common/cdn.mjs`、`test/tools/cdn*` | `unit-cdnWiring`、`unit-renderFail`、全部產線 |

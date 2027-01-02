@@ -12,12 +12,12 @@ rollupFiles({ //rollupFiles預設會clean folder
     fdTar,
     nameDistType: 'kebabCase',
     globals: {
-        '@terrastruct/d2': '@terrastruct/d2',
+        '@d2lang/d2': '@d2lang/d2',
         'sharp': 'sharp',
         'w-playwright': 'w-playwright',
     },
     external: [ //Node 端執行期依賴(原生/重, 不打包進 dist); 繪圖庫已改由 CDN 於頁面內載入, 非 import, 無須列此
-        '@terrastruct/d2',
+        '@d2lang/d2',
         'sharp',
         'w-playwright',
     ],

@@ -399,4 +399,56 @@ describe('交給引擎之資料(假瀏覽器, 規則帳本規則 9)', function()
         assert.match(out, /<g font-family="[^>]*Microsoft JhengHei[^>]*>/)
         assert.ok(!out.includes('="y"'))
     })
+
+    // 引擎所回之邊: 路徑 d 後接標籤; 標籤字級 20 者, 其中心在基線上方 7
+    const p5Edge = (d, text, wrap = (s) => s) => `<svg xmlns="http://www.w3.org/2000/svg"><g class="e">${wrap(`<path d="${d}" fill="none" class="connection stroke-B1" style="stroke-width:1.5;"/>`)}${text}</g></svg>`
+    const p5Text = (x, y, body = '甲') => `<text x="${x}" y="${y}" class="text fill-N2" style="text-anchor:middle;font-size:20px">${body}</text>`
+    const p5Out = async (svg) => String((await captureCalls(FIXTURES.vertical, 'p5', 'svg', { svg })).out)
+
+    it('[p5] SVG: 邊標籤之中心移到所屬曲線上離原位置最近之點', async function() {
+        const line = 'M 0 0 L 100 0 L 100 80'
+        const curve = 'M 0 0 C 0 100 100 100 100 0' // 中點為 (50, 75)
+        const rows = '<tspan x="50" dy="0">甲</tspan><tspan x="50" dy="24">乙</tspan>' // 兩行之中心在首行中心下方 12
+        const cut = (s) => `<g mask="url(#d2-1-cg1)">${s}</g>`
+        for (const [name, d, text, move, wrap] of [
+            ['直線', line, p5Text(50, 27), '0 -20'],
+            ['直線之第二段', line, p5Text(130.5, 47), '-30.5 0'],
+            ['超出線端者取端點', line, p5Text(90, 117), '10 -30'],
+            ['曲線', curve, p5Text(50, 97), '0 -15'],
+            ['曲線接直線', `${curve} L 300 0`, p5Text(200, -3), '0 10'],
+            ['座標為負', 'M -100 -50 L 0 -50', p5Text(-50, -33), '0 -10'],
+            ['多行', line, p5Text(50, 27, rows), '0 -32'],
+            ['已在線上', line, p5Text(50, 7), '0 0'],
+            ['交叉處留缺口者外包一層', line, p5Text(50, 27), '0 -20', cut],
+        ]) {
+            const out = await p5Out(p5Edge(d, text, wrap))
+            assert.ok(out.includes(text.replace('<text ', `<text transform="translate(${move})" `)), `${name}: ${/<text[^>]*>/.exec(out)}`)
+        }
+    })
+
+    it('[p5] SVG: 移除標籤下之白底與截斷線之遮罩(連同其引用), 交叉處之缺口與其他內容照原樣', async function() {
+        const mask = (id) => `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="9" height="9"><rect width="9" height="9" fill="white"></rect><rect x="1" fill="black"></rect></mask>`
+        const svg = (masks, edge, wash) => `<svg xmlns="http://www.w3.org/2000/svg"><defs>${masks}</defs><g class="e"><g mask="url(#d2-12-cg1)"><path d="M 0 0 L 9 0" class="connection"${edge}/></g>${wash}</g><g class="n"><rect class="shape" width="5"/></g></svg>`
+        const out = await p5Out(svg(mask('d2-12') + mask('d2-12-cg1'), ' mask="url(#d2-12)"', '<rect x="1" y="2" width="3" height="4" class="edge-label-wash fill-N7" />'))
+        const want = svg(mask('d2-12-cg1'), '', '')
+        assert.strictEqual(out.replace(/<style>[\s\S]*?<\/style>/g, ''), want)
+        assert.match(out, /\.text\{[^}]*paint-order:stroke;stroke:#ffffff;stroke-width:3\.5px;/)
+    })
+
+    it('[p5] 一行之半形字比全形字多 8 個以上之矩形節點指定框寬, 其餘用引擎之框寬', async function() {
+        const widthOf = async (label, cls = 'blue') => {
+            const { args } = await captureCalls({ nodes: [{ id: 'a', label, cls }], edges: [] }, 'p5', 'svg')
+            const w = /\n\s*width: (\d+)\n/.exec(args[0].fs.index)?.[1]
+            return w === undefined ? null : Number(w)
+        }
+        for (const label of ['ABCDEFG', '中ABCDEFGH', '中文字ABCDEFG\n中文', 'ABCD\nEFGH', ' '.repeat(20), '']) assert.strictEqual(await widthOf(label), null, label)
+        for (const label of ['ABCDEFGH', '中ABCDEFGHI', '中文\nABCDEFGH', '<b>&amp;', 'ＡABCDEFGHI', '、ABCDEFGHI', '한ABCDEFGHI']) assert.ok(await widthOf(label) > 32, label)
+        assert.strictEqual(await widthOf('ABCDEFGHIJKL', 'diamond'), null)
+        assert.strictEqual(await widthOf('ABCDEFGHIJKL', 'blueG'), await widthOf('ABCDEFGHIJKL'), '沒有成員之群組同一般節點')
+        const { args } = await captureCalls({ nodes: [{ id: 'g', label: 'ABCDEFGHIJKL', cls: 'blueG' }, { id: 'a', label: '甲', group: 'g' }], edges: [] }, 'p5', 'svg')
+        assert.ok(!args[0].fs.index.includes('width:'), '有成員之群組依成員定框')
+        // 框寬為字寬加 32: 字數加倍者, 字寬亦加倍
+        const [one, two] = [await widthOf('ABCDEFGHIJ'), await widthOf('ABCDEFGHIJABCDEFGHIJ')]
+        assert.ok(Math.abs((two - 32) - (one - 32) * 2) <= 3, `${one} ${two}`)
+    })
 })

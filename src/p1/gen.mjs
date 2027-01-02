@@ -1,7 +1,7 @@
 // p1 — mermaid@10 dagre 產線 adapter(資料驅動)
 //   genPng(data): 正規化繪圖數據 → translate → mermaid flowchart DSL → Playwright 渲染 → 回傳 PNG Buffer
 //   自動排版: mermaid dagre 自行排版, 無任何逐圖魔術數字。
-import launchBrowser from '../common/launchBrowser.mjs'
+import launchBrowser, { closeBrowser } from '../common/launchBrowser.mjs'
 import { isGroupCls, colorOf } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
 import { createQid } from '../common/qid.mjs'
@@ -189,7 +189,7 @@ async function renderFigPage(code, grab) {
         })
     }
     finally {
-        await browser.close()
+        await closeBrowser(browser)
     }
 }
 

@@ -36,8 +36,7 @@ function pngCompare(baseBuf, curBuf, diffPath) {
 }
 
 // 對指定產線掛載整組 PNG 快照回歸測試(供各 pN.test.mjs 兩行調用)
-//   opt.timeout: 單案逾時毫秒(覆蓋 mocha 全域值; 供渲染較慢之引擎如 p5 D2 WASM 放寬)
-export function definePngSuite(mode, genPng, opt = {}) {
+export function definePngSuite(mode, genPng) {
     const SNAP = resolve(__dir, 'pics', mode)
 
     describe(`${mode} 渲染回歸(PNG 快照基準)`, function() {
@@ -57,7 +56,6 @@ export function definePngSuite(mode, genPng, opt = {}) {
 
         for (const tc of items) {
             it(`[${tc.kind}] ${tc.name}`, async function() {
-                if (opt.timeout) this.timeout(opt.timeout)
                 const png = await genPng(normalizeInput(tc.data, mode))
                 assert.ok(Buffer.isBuffer(png) && png[0] === 0x89 && png[1] === 0x50, '非合法 PNG Buffer')
                 const pngP = resolve(SNAP, tc.name + '.png')

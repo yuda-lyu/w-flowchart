@@ -8,5 +8,6 @@ AGENTS*.md
 .opencode
 .claude
 tmp
+testPending
 test-screenshot
 test-html

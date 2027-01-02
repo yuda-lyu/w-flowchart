@@ -1,7 +1,7 @@
 // p7 — JointJS + dagre 產線 adapter(資料驅動)
 //   genPng(data): 正規化繪圖數據 → translate 轉 JointJS 內部 els → 兩段式 dagre 自動排版渲染 → 回傳 PNG Buffer
 //   版面通用化: rankDir 取自數據 dir; nodesep/ranksep/GPAD/換行寬度 皆為通用常數或依標籤字寬/行數自動推算, 無逐圖魔術數字。
-import launchBrowser from '../common/launchBrowser.mjs'
+import launchBrowser, { closeBrowser } from '../common/launchBrowser.mjs'
 import { PALETTE } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
 import { toScript } from '../common/toScript.mjs'
@@ -388,7 +388,7 @@ async function renderFigPage(data, grab) {
         })
     }
     finally {
-        await browser.close()
+        await closeBrowser(browser)
     }
 }
 

@@ -36,15 +36,19 @@
 - 虛線邊（`dashed:true`）→ 自訂型別 `cDash`（`strokeDasharray='6 4'`，`stroke='#7a8690'`）。
 - 邊文字（`edgeText()`）：背景設為 `EDGE.textBg`（透明，`fill:'transparent', stroke:'none'`），不遮轉折線；文字改以白色描邊（`stroke=EDGE.haloColor`、`strokeWidth=EDGE.haloWidth=3.5`、`paintOrder='stroke'`）形成光暈維持清晰（全域修正 A）。
 
-### 跨容器邊的標籤座標處理
+### 以群組為端點之邊
 
-端點含群組容器的邊無法直接喂給 dagre（dagre compound 不允許 cluster 當邊端點），處理分兩步：
+dagre compound 不允許 cluster 當邊端點，故以 `repLeaf(gid)`（取群組的第一個直屬節點；只含子群組者往第一個子群組逐層找，沒有成員之群組視同節點）建立隱形排序邊，僅用於 dagre 決定群組相對位置，不顯示。
 
-1. **dagre 排序邊**：以 `repLeaf(gid)`（取群組的第一個直屬節點；只含子群組者往第一個子群組逐層找，沒有成員之群組視同節點）建立隱形排序邊，僅用於 dagre 決定群組相對位置，不顯示。
-2. **標籤位置計算（`labelPos`）**：
-   - 一端在群組內、一端在外（跨界邊）：以 `LABEL_BIAS=0.62` 權重將標籤偏向群組框邊，遠離外部節點避免壓字；水平方向（`LR`、`RL`）對齊目標節點 y，垂直方向（`TB`、`BT`）對齊目標節點 x，以分散 hub 節點多條邊的標籤。
-   - 兩端均在外/均在內但中點落在某群組 box 內：把標籤移至該 box 左外側（`box.x - box.w/2 - LABEL_GAP`，`LABEL_GAP=28`）。
-   - 中點不在任何 box 內：交由 LogicFlow 預設位置。
+### 邊標籤的位置
+
+標籤一律放在所屬折線上，於 LogicFlow 算出折線後由 `placeLabels()` 決定：
+
+1. **期望座標**：一端在群組內、一端在外者由 `labelPos()` 給定，以 `LABEL_BIAS=0.62` 權重偏向群組框邊，水平方向（`LR`、`RL`）對齊目標節點 y，垂直方向（`TB`、`BT`）對齊目標節點 x，以分散同一節點多條邊的標籤；其餘用 LogicFlow 之預設（最長線段之中點）。
+2. **期望座標已在線上且沒有壓到東西者照用**；否則沿折線每 `LABEL_STEP=8` px（長線之候選點合計約 60 個）取候選點，避開轉角之圓角，依序比較：與節點、群組標題、箭頭、已放好之標籤重疊之面積（超出畫布另計）最小 → 壓到之其他線最少 → 離期望座標最近。
+3. 依邊之順序逐一放置，先放者不再移動。
+
+移動標籤用 `model.moveText()`；`setText()` 就地改值，不會重繪。LogicFlow 將標籤畫在所屬之邊內，共用線段者會被較晚畫之邊劃過，故渲染後由 `raiseLabels()` 把全部標籤移到最上層。
 
 ## 自動化機制
 
@@ -66,7 +70,9 @@
 | `MARGIN` | 20 | dagre 邊距 |
 | `CANVAS_MARGIN` | 60 | 畫布外緣留白 |
 | `GROUP_TITLE` | 26 | 群組標題列高 |
-| `LABEL_GAP` / `LABEL_BIAS` | 28 / 0.62 | 跨界邊標籤間隙 / 偏容器側權重 |
+| `LABEL_BIAS` | 0.62 | 跨界邊標籤偏容器側權重 |
+| `CORNER` / `ARROW` | 12 / 10 | 折線轉角之圓角半徑 / 箭頭長（LogicFlow 之畫法） |
+| `LABEL_STEP` / `LABEL_LINE_H` | 8 / 14.5 | 邊標籤候選點之間距 / 多行邊標籤之行距 |
 
 ### 節點尺寸量測（`sizeOf` + `wrap` + `measure`）
 
@@ -85,7 +91,7 @@
 ## 已知限制 / 回退
 
 - **長線性鏈**：線性鏈（節點逐一串接無分支）dagre 會拉長單一 rank，節點間距不受 `NODE_SEP` 調節，可能導致圖面過窄或過寬。
-- **同標籤平行邊重疊**：同一對節點若有多條邊（如同時有實線與虛線），LogicFlow polyline 不自動偏移，標籤會重疊，需數據層避免。
+- **平行邊重疊**：同一對節點若有多條邊（如同時有實線與虛線），LogicFlow polyline 不自動偏移，線會重合；標籤沿線錯開，線短而放不下者仍會重疊。
 - **群組容器無法當 dagre 邊端點**：端點為群組的邊以 `repLeaf` 代替 leaf 建立隱形排序邊，LeafNode 選第一個子節點，排版順序可能與預期略有差異。
 - **邊路徑為折線（polyline）**：所有邊強制使用 `polyline` 型別，對複雜拓樸可能出現折角路徑而非平滑曲線；LogicFlow 無內建曲線自動路由。
 - **群組 bbox 精度依賴 dagre compound**：dagre compound cluster 的 bbox 計算在子節點很少時可能偏大，容器框視覺上顯得空曠。

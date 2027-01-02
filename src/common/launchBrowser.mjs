@@ -4,8 +4,19 @@
 //   不自動安裝受管瀏覽器: 缺檔時 reject 之 Error 帶 code 'E_BROWSER_MISSING', 取得方式(wpw.ensureChromium())見 README
 import wpw from 'w-playwright'
 
+// 各瀏覽器之主行程識別碼: 卡住後即取不到, 故於啟動後隨即取得
+const pids = new WeakMap()
+
 async function launchBrowser() {
-    return await wpw.launchChromium({ headless: true })
+    const browser = await wpw.launchChromium({ headless: true })
+    pids.set(browser, await wpw.getBrowserPid(browser))
+    return browser
+}
+
+// 關閉 launchBrowser() 所得之瀏覽器, 置於各產線之 finally: 不拋錯(圖已取得或已失敗, 關閉之成敗不改變其結果)且有時限(10 秒內關不掉者結束其行程)
+async function closeBrowser(browser) {
+    await wpw.closeBrowser(browser, { pid: pids.get(browser) })
 }
 
 export default launchBrowser
+export { closeBrowser }

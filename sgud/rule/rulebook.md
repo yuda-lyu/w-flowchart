@@ -8,7 +8,7 @@
 
 | 檔 | 內容 | 條號或節 |
 |---|---|---|
-| `rulebook.md`(本檔) | 產圖: 節點順序、輸入檢查、查表、嵌入資料、標籤、失敗訊息、各產線一致 | 〈規則 4〉、〈規則 5〉、〈規則 6〉、〈規則 7〉、〈規則 8〉、〈規則 10〉、〈規則 11〉 |
+| `rulebook.md`(本檔) | 產圖: 節點順序、輸入檢查、查表、嵌入資料、標籤、失敗訊息、各產線一致、p5 之引擎 | 〈規則 4〉、〈規則 5〉、〈規則 6〉、〈規則 7〉、〈規則 8〉、〈規則 10〉、〈規則 11〉、〈規則 12〉 |
 | `rulebook_test.md` | 測試: PNG 快照基準之比對度量、瀏覽器啟動一律經 w-playwright、測試不連 CDN、改動範圍 → 測試檔 | 規則 1～3、規則 9 |
 
 ## 規則 4:p10 含環圖之根層斷環依數據之節點順序(2026-12-08,使用端回報,Gitea semi/opensrcOper #321)
@@ -140,6 +140,7 @@ git grep -n -E "innerHTML|textContent" -- "src/*.mjs" "src/*.html"      # 寫入
 | R-FC-FAIL-04 | 成功時不輸出、結果不變:頁面錯誤或非必要資源載入失敗而仍畫得出者照常成功;結束時(成功與失敗)清除尚未完成之請求之計時器 | 同上;交給引擎之資料另由 `unit-engineData.test.mjs` 核對 |
 | R-FC-FAIL-05 | Node 端 `cdnFetchText` 以 30 秒為限(含收完內容),型別為 `text/html` 者視為失敗(判定與頁面端同用 `isHtmlType`),失敗不留快取 | 本機伺服器 5 案 |
 | R-FC-FAIL-06 | 整張圖(自開頁至擷取完成)以 `DRAW_LIMIT`(10 分鐘)為限,任一步懸置(含頁內程式不返回、`document.fonts.ready` 未完成)皆於該時限內以同一寫法拋錯而使呼叫端得以關閉瀏覽器;結束時清除計時器.各產線用預設值,`limit` 只供測試給短值.調低前先以大圖(3,000 節點)量各產線之耗時,不可使原本畫得出者失敗 | 各步懸置、預設值與清除計時器 2 案;經公開入口之頁內繪圖函式不返回 17 案(下表全部站點之 png、svg)與 p6 擷取畫面不返回 2 案;`api-drawn.test.mjs` 真瀏覽器 1 案 |
+| R-FC-FAIL-07 | 瀏覽器一律以 `src/common/launchBrowser.mjs` 之 `closeBrowser(browser)` 關閉,置於 `finally`,不直接 `await browser.close()`:關閉失敗不蓋掉原錯誤、不使已取得之圖遺失,10 秒內關不掉者以啟動時取得之行程識別碼結束其行程(`wpw.closeBrowser`;不拋錯) | `api-closeBrowser.test.mjs`:17 個產圖路徑各「關閉失敗」「關閉不返回」兩案(各含取圖成功與開頁失敗),真瀏覽器結束行程 1 案 |
 
 等候上限:載入頁面為 Playwright 預設之 30 秒;就緒與單一 CDN 請求同一數值(下表).單一請求之上限涵蓋繪圖中才由 `import()` 載入之模組(p2),該段沒有其他上限.
 
@@ -156,12 +157,14 @@ git grep -n -E "innerHTML|textContent" -- "src/*.mjs" "src/*.html"      # 寫入
 | `src/p9/gen.mjs` | `renderFig` | 標題為 `READY` 或 `FAIL` | 60000 | 已套 |
 | `src/p10/gen.mjs` | `renderFig` | `__ready` | 60000 | 已套 |
 
-p5 不用瀏覽器,不適用:失敗時為引擎之原錯誤(README 已載明).
+p5 不用瀏覽器,R-FC-FAIL-01～05、07 不適用:失敗時為引擎之原錯誤(README 已載明);其時限見規則 12 之 R-FC-P5-01.
 
 **盤點指令**(站點全集):
 
 ```
 git grep -n --untracked "await drawPage(" -- src                                  # 預期 10 處,與上表一致
+git grep -n --untracked "await closeBrowser(browser)" -- src                      # 預期 10 處,與上表一致
+git grep -n --untracked "browser\.close()" -- "src/*.mjs"                         # 預期 0
 git grep -n --untracked -E "\.newPage\(|\.setContent\(|page\.on\(" -- "src/*.mjs"    # 預期僅 src/common/drawPage.mjs
 ```
 
@@ -173,7 +176,7 @@ git grep -n --untracked -E "\.newPage\(|\.setContent\(|page\.on\(" -- "src/*.mjs
 |---|---|---|
 | R-FC-DRAW-01 | 沒有成員之群組畫成一個群組配色之框,標題橫排,邊接到該框;可作邊之端點、自我迴圈、別的群組之成員.引擎之容器以「有成員」判定(`src/common/containers.mjs` 之 `containerIds`),不以 `cls` 結尾判定:空容器在多個引擎沒有寬高或不能當端點 | 十條產線各 1 案;`api-adv-p*` 之結構案 3 種;`unit-engineData`(`containerIds`、p6 端點改接) |
 | R-FC-DRAW-02 | 不在色票之 `cls` 以 `colorOf` 之預設配色畫,不落入引擎自己之預設色 | p3 1 案;`unit-engineData`(p3 之樣式指令) |
-| R-FC-DRAW-03 | 依 `dir` 分支之版面算法須四個方向都對:`BT` 同 `TB`、`RL` 同 `LR` 之軸向.標籤落在該邊之線段上 | p8 四方向各 1 案與同軸兩方向之圖幅 1 案;`unit-engineData`(p2 子群組方向四方向) |
+| R-FC-DRAW-03 | 依 `dir` 分支之版面算法須四個方向都對:`BT` 同 `TB`、`RL` 同 `LR` 之軸向.邊標籤之中心取所屬之線上之點(引擎算出線之後才定位,不以節點座標推估),不與節點、箭頭、其他標籤重疊,不超出畫布,且畫在全部線之上;p8 另不壓群組標題,有空處時不壓其他之線(p5 取線上最近之點,不避開群組標題、箭頭與其他之線) | `api-edgeLabel`(p5、p8:四方向 × 五種群組歸屬、範例圖,以畫出之元素量距離 ≤ 3;p8 須讓開之物各一圖);p8 同軸兩方向之圖幅 1 案;`unit-engineData`(p2 子群組方向四方向、p5 移線之座標) |
 | R-FC-DRAW-04 | 自行斷行者以字素為單位 | p7、p8 各 1 案 |
 | R-FC-DRAW-05 | 回傳之 SVG 單獨開啟時,文字與字型同頁面:`foreignObject` 內之 HTML 帶 XHTML 命名空間(`withHtmlNs`),字型宣告在圖檔內而非只在頁面樣式(`withRootFont`,寫在根元素,不改各文字自己之宣告) | 九條可出 SVG 之產線各 1 案;`unit-engineData`(p1、p2、p3、p7、p8、p10 之輸出字串各 1 案) |
 | R-FC-DRAW-06 | 端點為群組之邊亦決定上下游:引擎不接受以容器為端點者(p6、p8、p9),改接該群組之代表節點,自該群組起逐層往下找到非容器者(含沒有成員之群組)為止,不得因直屬成員全為群組而略過該邊.p6、p9 取各層第一個成員.p8 取第一個直屬節點,沒有直屬節點者往第一個子群組逐層找(兩種選法不同,不為一致而互換:會使子群組列在節點之前之圖改變) | p6、p9 各 1 案,p8 四方向各 1 案;`unit-engineData`(p6 端點改接) |
@@ -185,10 +188,10 @@ p6 頁上畫布之大小:PNG 版為 `CANVAS_PNG`(200),擷圖時 G6 依圖之外�
 | p1 | 引擎可畫(mermaid 10 把空的 `subgraph` 畫成一個框) | 無 | 引擎自帶 |
 | p2 | 以一般節點輸出 | `innerDir`:已套四方向 | 引擎自帶 |
 | p3 | 群組本就畫成一般節點 | 只有 `TB`、`LR`(R-FC-INPUT-06) | `withRootFont` |
-| p4、p5 | 引擎可畫 | 無 | p4 於根元素內加樣式;p5 由 `injectFont` 改寫 |
+| p4、p5 | 引擎可畫 | 無 | p4 於根元素內加樣式;p5 由 `injectFont` 改寫,並對 `.text-bold` 另給字重 |
 | p6 | 以節點輸出 | 無 | 各文字自帶 |
 | p7 | 內容區寬度下限 `MINW` | 無 | `withHtmlNs` |
-| p8 | 引擎可畫(無成員者本就當節點) | `isHorizontal`:間距與標籤位置皆已套 | `withHtmlNs` |
+| p8 | 引擎可畫(無成員者本就當節點) | `isHorizontal`:間距與標籤之期望位置皆已套;實際落點由 `placeLabels` 取折線上之點,不分方向 | `withHtmlNs` |
 | p9 | 以節點放置(頁內 `grpIds` 取有成員者) | 連接點依相對位置決定 | 不支援 SVG |
 | p10 | 以節點輸出 | 只有 `TB`、`LR` | `withRootFont` |
 
@@ -200,3 +203,25 @@ git grep -n --untracked -E "(dir|rankDir) === '" -- "src/*.mjs" "src/*.html"    
 git grep -n --untracked -E "Intl\.Segmenter|Array\.from\(label" -- "src/*.mjs"        # 自行斷行之站點;預期 p7、p8 各一處 Intl.Segmenter
 git grep -n --untracked -E "withRootFont\(|withHtmlNs\(" -- "src/p*"                 # 預期 p3、p7、p8、p10 各 1 處
 ```
+
+## 規則 12:p5 之引擎與其輸出之後處理(2027-01-02)
+
+**規則**:引擎為 `@d2lang/d2`(於 `package.json` 釘精確版本).後處理依引擎輸出之類別名與結構比對,比對不到時不報錯而畫面變樣,故每一項後處理各有一案以真引擎之輸出驗證;升級引擎時先跑下表各檔,再逐張看標準圖.
+
+| 條 | 規則 | 測試 |
+|---|---|---|
+| R-FC-P5-01 | 每張圖各建一個 D2,於 `finally` 結束其工作執行緒(成功、引擎出錯、逾時皆然);自建立至取得 SVG 以 `DRAW_LIMIT`(10 分鐘)為限,逾時訊息同規則 10 之寫法,引擎之錯誤照原樣拋出;`@d2lang/d2` 與 `sharp` 於出圖時才載入 | `api-p5Engine`(實際計工作執行緒之建立與結束;子行程驗載入時機與自行結束) |
+| R-FC-P5-02 | PNG 之解析度依 SVG 根元素之 `viewBox` 寬換算(讀不到時以 1000 計,不報錯) | `api-p5Engine`(三種倍率各 1 案) |
+| R-FC-P5-03 | 文字不溢出框外:引擎以內建字型定框,半形字多之節點另以描繪字型實量字寬指定框寬(`boxWidths`) | `api-p5Engine`(PNG 之文字至框邊之距離 3 案);`unit-engineData`(何者指定、何者不指定) |
+| R-FC-P5-04 | 邊以 `edges` 之倒序交給引擎,使同一起點之各終點依 `edges` 之次序由左而右(`LR`、`RL` 為由上而下);引擎為減少交叉而改變者不強制.倒序者有交叉時另以原次序排一次,取交叉較少者(相同者用倒序).此為引擎 0.5 之排法,升級後若轉紅,重新量測兩種次序 | `api-p5Engine`(四個方向與群組各 1 案;交叉數相同 1 案、不同 4 案) |
+
+| 後處理(`src/p5/gen.mjs`) | 依引擎輸出之何物 | 驗證比對得到之案 |
+|---|---|---|
+| `injectEdgeLabelHalo` 之遮罩 | `<mask id="d2-N">` 與 `mask="url(#d2-N)"`;`d2-N-cgM`(線交叉處之缺口)保留 | `api-edgeLabel`〈標籤處之線不被截斷也不被蓋住〉 |
+| `injectEdgeLabelHalo` 之白底 | `class="edge-label-wash …"` | 同上 |
+| `injectEdgeLabelHalo` 之光暈 | 邊標籤之 `class="text …"` | `api-edgeLabel` 各案(實際採用之描邊) |
+| `snapEdgeLabels` | `class="connection …"` 之路徑(`M`、`C`、`L`)後接 `<text x y … font-size:Npx>` | `api-edgeLabel` 各案(標籤中心至其線之距離) |
+| `injectFont` | `<style>` 內之 `font-family`、`.text-bold` | `api-drawn` 之 R-FC-DRAW-05 兩案(實際採用之字型與字重) |
+| `drawOrdered` 之交叉數 | 交叉處之缺口 `<mask id="d2-N-cgM"`(每處一個;比對不到時即一律用倒序) | `api-p5Engine` 之 R-FC-P5-04 |
+| `genPng` 之 `viewBox` | 根元素之 `viewBox="0 0 寬 高"` | `api-p5Engine` 之 R-FC-P5-02 |
+| `esc`、`createQid` | 引擎之語法(跳脫、保留字) | `api-adv-p5`(30 標籤 × 6 位置、29 識別字 × 4 位置) |

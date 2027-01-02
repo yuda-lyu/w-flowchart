@@ -3,7 +3,7 @@
 //   → React Flow 渲染 + compound dagre 自動排版 → 截圖回傳 PNG Buffer
 //   版面通用化: rankDir 取自數據 dir; 節點尺寸由標籤字數/行數量測(page9.html sizeOf);
 //   群組容器尺寸/位置/畫布大小全由 dagre cluster 自動推算; 無逐圖魔術數字。
-import launchBrowser from '../common/launchBrowser.mjs'
+import launchBrowser, { closeBrowser } from '../common/launchBrowser.mjs'
 import { fileURLToPath } from 'url'
 import { dirname } from 'path'
 import fs from 'fs'
@@ -62,6 +62,6 @@ export async function genPng(data, opt = {}) {
             return await page.locator('#shot').screenshot()
         })
     } finally {
-        await browser.close()
+        await closeBrowser(browser)
     }
 }

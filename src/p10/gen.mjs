@@ -3,7 +3,7 @@
 //   → 自寫 SVG 渲染(容器/節點/正交邊/標籤, foreignObject 渲中文)→ 截圖回傳 PNG Buffer
 //   p1~p9 為現成套件; p10 為自寫渲染器產線。ELK 的分層演算法對「巢狀容器 + 循環 + 正交路由」最強。
 //   原則: 字型全 JhengHei; 群組容器由 ELK 正確包住成員(不逃逸); 緊湊; 中文不爆框; 邊標籤白光暈不遮線。
-import launchBrowser from '../common/launchBrowser.mjs'
+import launchBrowser, { closeBrowser } from '../common/launchBrowser.mjs'
 import { colorOf, EDGE } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
 import { containerIds } from '../common/containers.mjs'
@@ -456,7 +456,7 @@ async function renderFigPage(data, grab) {
         })
     }
     finally {
-        await browser.close()
+        await closeBrowser(browser)
     }
 }
 

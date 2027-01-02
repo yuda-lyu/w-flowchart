@@ -3,7 +3,7 @@
 //   二、標籤相同之節點仍各畫一個(nomnoml 以標籤為識別子)
 //   三、標籤含引擎語法字元時, 節點框之寬仍依顯示之文字(規則帳本規則 8)
 //   四、沒有成員之群組畫成有群組配色之框, 邊接到該框(R-FC-DRAW-01); 不在色票之 cls 以預設配色畫出(R-FC-DRAW-02)
-//   五、SVG 之內容: 邊標籤位置(p8)、斷行以字素為單位(p7、p8)、單獨開啟時文字與字型齊備(R-FC-DRAW-03~05)
+//   五、SVG 之內容: 斷行以字素為單位(p7、p8)、單獨開啟時文字與字型齊備(R-FC-DRAW-04、R-FC-DRAW-05); 邊標籤位置另見 api-edgeLabel
 //   六、以群組為端點之邊, 兩端依 dir 分先後, 含成員全為群組者(p6、p8、p9; R-FC-DRAW-06)
 //   七、頁內程式卡住時於整體上限內結束並可關閉瀏覽器(R-FC-FAIL-06)
 import assert from 'assert'
@@ -184,28 +184,6 @@ describe('實際畫出之圖', function() {
         assert.ok(both.png.equals(only.png), '與只給 label 者相同')
     })
 
-    for (const dir of ['TB', 'BT', 'LR', 'RL']) {
-        it(`[p8] R-FC-DRAW-03 dir ${dir}: 跨越群組框之邊, 標籤中心落在該邊之線段上`, async function() {
-            const inp = {
-                dir,
-                nodes: [{ id: 'a', label: '甲' }, { id: 'g', label: '群組', cls: 'blueG' }, { id: 'm', label: '乙', group: 'g' }, { id: 'n', label: '丙', group: 'g' }, { id: 'b', label: '丁' }],
-                edges: [{ from: 'a', to: 'm', label: '入邊' }, { from: 'm', to: 'n' }, { from: 'n', to: 'b', label: '出邊' }],
-            }
-            const svg = await WFlowchart(inp, { mode: 'p8', output: 'svg' })
-            for (const label of ['入邊', '出邊']) {
-                const text = new RegExp(`<text x="([\\d.]+)" y="([\\d.]+)"[^>]*>${label}</text>`).exec(svg)
-                const [x, y] = [Number(text[1]), Number(text[2])]
-                const line = svg.slice(0, text.index).match(/<polyline points="[^"]+"/g).at(-1) // 標籤前最近之折線即其所屬之邊
-                const pts = line.match(/[\d.]+,[\d.]+/g).map((p) => p.split(',').map(Number))
-                const on = pts.slice(1).some(([x1, y1], i) => {
-                    const [x0, y0] = pts[i]
-                    return x >= Math.min(x0, x1) - 2 && x <= Math.max(x0, x1) + 2 && y >= Math.min(y0, y1) - 2 && y <= Math.max(y0, y1) + 2
-                })
-                assert.ok(on, `${label} 於 (${x}, ${y}), 邊為 ${pts.join(' ')}`)
-            }
-        })
-    }
-
     for (const [mode, dir] of [['p6', 'TB'], ['p9', 'TB'], ...['TB', 'BT', 'LR', 'RL'].map((d) => ['p8', d])]) {
         it(`[${mode}] R-FC-DRAW-06 dir ${dir}: 邊之端點為群組者(成員全為群組、內層群組沒有成員、另有直屬節點), 起點、群組內容、終點依序排列`, async function() {
             const G = (id, cls, group) => ({ id, label: id, cls, group })
@@ -263,7 +241,7 @@ describe('SVG 單獨開啟之內容', function() {
         await page.goto('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg))
         return await page.evaluate(() => [...document.querySelectorAll('*')]
             .filter((e) => !e.closest('style, defs, desc, title') && [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim()))
-            .map((e) => ({ text: [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(''), font: getComputedStyle(e).fontFamily, w: e.getBoundingClientRect().width })))
+            .map((e) => ({ text: [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(''), font: getComputedStyle(e).fontFamily, weight: getComputedStyle(e).fontWeight, w: e.getBoundingClientRect().width })))
     }
 
     for (const mode of MODES.filter((m) => m !== 'p9')) { // p9 不支援 svg
@@ -278,6 +256,11 @@ describe('SVG 單獨開啟之內容', function() {
             assert.deepStrictEqual(got.filter((t) => !t.font.includes('Microsoft JhengHei')), [])
         })
     }
+
+    it('[p5] R-FC-DRAW-05 節點之文字以粗體畫出(引擎以粗體字型檔表示粗體, 換字型後須另給字重), 邊標籤不加粗', async function() {
+        const svg = await WFlowchart({ nodes: [{ id: 'a', label: '節點甲' }, { id: 'b', label: '節點乙' }], edges: [{ from: 'a', to: 'b', label: '邊之標籤' }] }, { mode: 'p5', output: 'svg' })
+        assert.deepStrictEqual(Object.fromEntries((await textsOf(svg)).map((t) => [t.text, t.weight])), { 節點甲: '700', 節點乙: '700', 邊之標籤: '400' })
+    })
 
     for (const mode of ['p7', 'p8']) {
         it(`[${mode}] R-FC-DRAW-04 過長之標籤斷行時不拆開字素(膚色、以零寬連字組合之表情符號、旗幟、附加符號)`, async function() {

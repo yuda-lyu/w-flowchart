@@ -13,7 +13,7 @@
 //       對策: 全部節點一律「頂層平鋪宣告」(不用巢狀), 群組歸屬改以「容器→成員」虛線關聯邊表達
 //       (比照 p10/vis 對相同限制之作法; 成員與容器共用色相已表群組), 邊端點皆以「既有節點之確切標籤」
 //       參照 → 單一連通圖、零重複節點。
-import launchBrowser from '../common/launchBrowser.mjs'
+import launchBrowser, { closeBrowser } from '../common/launchBrowser.mjs'
 import { PALETTE, EDGE, FONT, colorOf } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
 import { toScript } from '../common/toScript.mjs'
@@ -227,7 +227,7 @@ async function renderFigPage(data, grab) {
         })
     }
     finally {
-        await browser.close()
+        await closeBrowser(browser)
     }
 }
 

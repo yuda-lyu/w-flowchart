@@ -2,7 +2,7 @@
 //   genPng(data): 正規化繪圖數據 → 轉 mermaid flowchart DSL → ELK 自動排版渲染 → 回傳 PNG Buffer
 //   版面通用化: dir 取自 data.dir; 子群組方向自動取補方向; classDef/顏色取自 palette;
 //   無逐圖魔術數字, ELK 全自動排版。
-import launchBrowser from '../common/launchBrowser.mjs'
+import launchBrowser, { closeBrowser } from '../common/launchBrowser.mjs'
 import { isGroupCls, colorOf } from '../common/palette.mjs'
 import { cdnUrl } from '../common/cdn.mjs'
 import { createQid } from '../common/qid.mjs'
@@ -194,7 +194,7 @@ async function renderFigPage(data, grab) {
         })
     }
     finally {
-        await browser.close()
+        await closeBrowser(browser)
     }
 }
 

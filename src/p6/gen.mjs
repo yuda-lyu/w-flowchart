@@ -10,7 +10,7 @@
 //          即使非成員節點幾何落入容器框, 其不透明節點本體與最上層邊標籤皆不被容器填色染淡或遮住。
 //   原則3 緊湊不撐大: 不做「碰撞偵測 sweep 放大間距 until 零碰撞」; 採固定緊湊間距, 維持報告可用的緊湊尺寸。
 //          若緊湊間距下仍有節點互疊且非 z-order 可解, 則保持緊湊留下重疊(代表此套不適合此圖, 由挑選階段換別套)。
-import launchBrowser from '../common/launchBrowser.mjs'
+import launchBrowser, { closeBrowser } from '../common/launchBrowser.mjs'
 import { colorOf, EDGE, FONT } from '../common/palette.mjs'
 import { cdnScript } from '../common/cdn.mjs'
 import { containerIds } from '../common/containers.mjs'
@@ -191,7 +191,7 @@ export async function genPng(data, opt = {}) {
             return Buffer.from(res.png.split(',')[1], 'base64')
         })
     } finally {
-        await browser.close()
+        await closeBrowser(browser)
     }
 }
 
@@ -283,6 +283,6 @@ export async function genSvg(data, opt = {}) {
             return res.svg.replaceAll(pipe, '|')
         })
     } finally {
-        await browser.close()
+        await closeBrowser(browser)
     }
 }

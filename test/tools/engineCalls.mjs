@@ -1,6 +1,6 @@
 // 以假瀏覽器(經 w-playwright 之 setBrowserTypeForTest)與 D2 之替身, 記下各產線交給引擎之資料; 不起真瀏覽器
 import wpw from 'w-playwright'
-import { D2 } from '@terrastruct/d2'
+import { D2 } from '@d2lang/d2'
 import WFlowchart from '../../src/WFlowchart.mjs'
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50" width="100%" height="100%"><g transform="x"></g></svg>'
@@ -13,7 +13,7 @@ function fakeResult(src, arg, svg) {
     return { ok: true, t: 'READY', w: 100, h: 50, collisions: 0, details: [], png: 'data:image/png;base64,UE5H', svg }
 }
 
-function fakeBrowser(calls, svg) {
+function fakeBrowser(calls, svg, opt) {
     const context = { route: async () => {}, on: () => {} }
     // 頁面操作延後一拍才完成; 前一步未完成即開始下一步者記入 overlap
     let pending = 0
@@ -46,18 +46,19 @@ function fakeBrowser(calls, svg) {
     }
     return {
         newContext: async () => context,
-        newPage: async () => page,
+        newPage: opt.newPage ?? (async () => page),
         contexts: () => [],
         on: () => {},
-        close: async () => {},
+        close: opt.close ?? (async () => {}),
     }
 }
 
+// opt: { svg: 引擎所回之 SVG, newPage、close: 取代假瀏覽器之同名函數 }
 // 回傳 { args: 依序交給頁面(或 D2)之資料, html: 依序 setContent 之 HTML, fns: 依序之 evaluate 呼叫, waits: 依序之 waitForFunction 之 { arg, timeout }, overlap: 未等前一步完成之次數, out: WFlowchart 之回傳 }
 export async function captureCalls(input, mode, output, opt = {}) {
     const svg = opt.svg ?? SVG
     const calls = { args: [], html: [], fns: [], waits: [], overlap: 0 }
-    const restoreType = wpw.setBrowserTypeForTest({ launch: async () => fakeBrowser(calls, svg) })
+    const restoreType = wpw.setBrowserTypeForTest({ launch: async () => fakeBrowser(calls, svg, opt) })
     const { compile, render } = D2.prototype
     D2.prototype.compile = async function(req) {
         calls.args.push(req)
